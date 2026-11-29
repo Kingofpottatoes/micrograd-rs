@@ -13,7 +13,7 @@ fn sgd_zero_grad_check() {
     for _ in 0..n_param {
         let rows = rand::random_range(1..10);
         let cols = rand::random_range(1..10);
-        let var = Var::new(Tensor::rand(rows, cols));
+        let var = Var::new(Tensor::rand(vec![rows, cols]));
         var.set_grad(5.0);
         params.push(var);
     }
@@ -24,8 +24,7 @@ fn sgd_zero_grad_check() {
         assert_eq!(
             *params_list[i].grad(),
             Tensor::fill(
-                params_list[i].data().rows(),
-                params_list[i].data().cols(),
+                vec![params_list[i].data().rows(), params_list[i].data().cols()],
                 0.0
             )
         );
@@ -39,7 +38,7 @@ fn adam_zero_grad_check() {
     for _ in 0..n_param {
         let rows = rand::random_range(1..10);
         let cols = rand::random_range(1..10);
-        let var = Var::new(Tensor::rand(rows, cols));
+        let var = Var::new(Tensor::rand(vec![rows, cols]));
         var.set_grad(5.0);
         params.push(var);
     }
@@ -50,8 +49,7 @@ fn adam_zero_grad_check() {
         assert_eq!(
             *params_list[i].grad(),
             Tensor::fill(
-                params_list[i].data().rows(),
-                params_list[i].data().cols(),
+                vec![params_list[i].data().rows(), params_list[i].data().cols()],
                 0.0
             )
         );
@@ -65,8 +63,8 @@ fn sgd_learns_xor() {
     //training set
     let xor_vec = vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
     let target_vec = vec![0.0, 1.0, 1.0, 0.0];
-    let xor = Var::new(Tensor::from_vec(xor_vec, 4, 2));
-    let target = Var::new(Tensor::from_vec(target_vec, 4, 1));
+    let xor = Var::new(Tensor::from_vec(xor_vec, vec![4, 2]));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
     //2 layers
     let model = Sequential::new(vec![
         Box::new(Linear::new(2, 4)),
@@ -86,15 +84,15 @@ fn sgd_learns_xor() {
         loss.backward();
         sdg.step();
         if i % 300 == 0 {
-            println!("{i}: loss:{}", loss.data().get(0, 0));
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
         }
     }
     let output = model.forward(&xor);
     let loss = mse_loss(&output, &target);
-    let final_loss = loss.data().get(0, 0);
+    let final_loss = loss.data().get(vec![0, 0]);
     assert!(final_loss < 0.05, "final loss too high: {}", final_loss);
     for i in 0..4 {
-        println!("{}", output.data().get(i, 0))
+        println!("{}", output.data().get(vec![i, 0]))
     }
 }
 
@@ -105,8 +103,8 @@ fn adam_learns_xor() {
     //training set
     let xor_vec = vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
     let target_vec = vec![0.0, 1.0, 1.0, 0.0];
-    let xor = Var::new(Tensor::from_vec(xor_vec, 4, 2));
-    let target = Var::new(Tensor::from_vec(target_vec, 4, 1));
+    let xor = Var::new(Tensor::from_vec(xor_vec, vec![4, 2]));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
     //2 layers
     let model = Sequential::new(vec![
         Box::new(Linear::new(2, 8)),
@@ -125,14 +123,14 @@ fn adam_learns_xor() {
         loss.backward();
         adam.step();
         if i % 300 == 0 {
-            println!("{i}: loss:{}", loss.data().get(0, 0));
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
         }
     }
     let output = model.forward(&xor);
     let loss = mse_loss(&output, &target);
-    let final_loss = loss.data().get(0, 0);
+    let final_loss = loss.data().get(vec![0, 0]);
     assert!(final_loss < 0.05, "final loss too high: {}", final_loss);
     for i in 0..4 {
-        println!("{}", output.data().get(i, 0))
+        println!("{}", output.data().get(vec![i, 0]))
     }
 }

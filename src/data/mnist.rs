@@ -12,7 +12,7 @@ pub fn load_images(path: &str) -> Tensor {
         pixels.push(p as f32 / 255.0);
     }
     assert_eq!(pixels.len(), n_images * n_rows * n_cols);
-    Tensor::from_vec(pixels, n_images, n_rows * n_cols)
+    Tensor::from_vec(pixels, vec![n_images, n_rows * n_cols])
 }
 
 pub fn load_labels(path: &str) -> Vec<usize> {

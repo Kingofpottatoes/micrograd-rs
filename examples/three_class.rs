@@ -26,8 +26,11 @@ fn main() {
             }
         }
     }
-    let input = Var::new(Tensor::from_vec(input_data_vec, 3 * n_data_per_class, 2));
-    let target = Var::new(Tensor::from_vec(target_vec, 3 * n_data_per_class, 3));
+    let input = Var::new(Tensor::from_vec(
+        input_data_vec,
+        vec![3 * n_data_per_class, 2],
+    ));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![3 * n_data_per_class, 3]));
     //2 layers
     let model = Sequential::new(vec![
         Box::new(Linear::new(2, 8)),
@@ -45,12 +48,12 @@ fn main() {
         loss.backward();
         adam.step();
         if i % 300 == 0 {
-            println!("{i}: loss:{}", loss.data().get(0, 0));
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
         }
     }
     let output = model.forward(&input);
     let loss = cross_entropy_loss(&output, &target);
-    println!("loss:{}", loss.data().get(0, 0));
+    println!("loss:{}", loss.data().get(vec![0, 0]));
     let pred = output.data().argmax_rows();
     let truth = target.data().argmax_rows();
     let corrects = pred

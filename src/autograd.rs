@@ -39,7 +39,7 @@ impl Var {
         Ref::map(self.0.borrow(), |d| &d.grad)
     }
     pub fn from_op(data: Tensor, children: Vec<Var>, op: TOp) -> Var {
-        let grad = Tensor::fill(data.rows(), data.cols(), 0.0);
+        let grad = Tensor::fill(vec![data.rows(), data.cols()], 0.0);
         Var(Rc::new(RefCell::new(VarData {
             data,
             grad,
@@ -61,7 +61,7 @@ impl Var {
         return Var::from_op(self.data().map(f32::tanh), vec![self.clone()], TOp::Tanh);
     }
     pub fn sum(&self) -> Var {
-        let data = Tensor::fill(1, 1, self.data().sum());
+        let data = Tensor::fill(vec![1, 1], self.data().sum());
         Var::from_op(data, vec![self.clone()], TOp::Sum)
     }
     pub fn add(&self, other: &Var) -> Var {
@@ -113,8 +113,7 @@ impl Var {
     pub fn mean(&self) -> Var {
         return Var::from_op(
             Tensor::fill(
-                1,
-                1,
+                vec![1, 1],
                 self.data().sum() / (self.data().rows() as f32 * self.data().cols() as f32),
             ),
             vec![self.clone()],
@@ -129,7 +128,7 @@ impl Var {
             .sum();
         let loss = -sum / n;
         Var::from_op(
-            Tensor::fill(1, 1, loss),
+            Tensor::fill(vec![1, 1], loss),
             vec![self.clone(), target.clone()],
             TOp::CrossEntropy,
         )
@@ -147,9 +146,8 @@ impl Var {
             TOp::Leaf => {}
             TOp::Sum => {
                 let contribution = Tensor::fill(
-                    children[0].data().rows(),
-                    children[0].data().cols(),
-                    grad.get(0, 0),
+                    vec![children[0].data().rows(), children[0].data().cols()],
+                    grad.get(vec![0, 0]),
                 );
                 children[0].accumulate_grad(&contribution);
             }
@@ -203,14 +201,13 @@ impl Var {
             TOp::Mean => {
                 let n = (children[0].data().rows() * children[0].data().cols()) as f32;
                 let contribution = Tensor::fill(
-                    children[0].data().rows(),
-                    children[0].data().cols(),
-                    grad.scale(1.0 / n).get(0, 0),
+                    vec![children[0].data().rows(), children[0].data().cols()],
+                    grad.scale(1.0 / n).get(vec![0, 0]),
                 );
                 children[0].accumulate_grad(&contribution);
             }
             TOp::CrossEntropy => {
-                let g = grad.get(0, 0);
+                let g = grad.get(vec![0, 0]);
                 let n = children[0].data().rows() as f32;
                 let probs = children[0].data().softmax_rows();
                 let contribution = (probs.add(&children[1].data().scale(-1.0))).scale(g / n);
@@ -224,14 +221,14 @@ impl Var {
         let mut visited = HashSet::new();
         let mut topo = Vec::new();
         build_topo(self, &mut visited, &mut topo);
-        self.0.borrow_mut().grad = Tensor::fill(1, 1, 1.0);
+        self.0.borrow_mut().grad = Tensor::fill(vec![1, 1], 1.0);
         for var in topo.iter().rev() {
             var.local_backward();
         }
     }
     pub fn set_grad(&self, value: f32) {
         let mut g = self.0.borrow_mut();
-        g.grad = Tensor::fill(g.data.rows(), g.data.cols(), value);
+        g.grad = Tensor::fill(vec![g.data.rows(), g.data.cols()], value);
     }
     pub fn apply_delta(&self, delta: &Tensor) {
         let mut d = self.0.borrow_mut();

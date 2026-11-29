@@ -62,7 +62,7 @@ pub fn make_grid(x_min: f32, x_max: f32, y_min: f32, y_max: f32, res: usize) -> 
             points.push(y);
         }
     }
-    Tensor::from_vec(points, res * res, 2)
+    Tensor::from_vec(points, vec![res * res, 2])
 }
 
 pub fn plot_decision_boundary(
@@ -142,7 +142,7 @@ pub fn plot_decision_boundary(
 
     chart.draw_series((0..points.rows()).map(|r| {
         Circle::new(
-            (points.get(r, 0), points.get(r, 1)),
+            (points.get(vec![r, 0]), points.get(vec![r, 1])),
             4,
             Palette99::pick(labels[r]).filled(),
         )
@@ -168,11 +168,13 @@ pub fn plot_weights(
     for (j, area) in areas.iter().enumerate().take(n_neurons) {
         let (width, _) = area.dim_in_pixel();
         let pixel_size = width as i32 / side as i32;
-        let max_abs = (0..w.rows()).map(|p| w.get(p, j).abs()).fold(0.0, f32::max);
+        let max_abs = (0..w.rows())
+            .map(|p| w.get(vec![p, j]).abs())
+            .fold(0.0, f32::max);
         for r in 0..side {
             for c in 0..side {
                 let mut color = RGBColor(255, 255, 255);
-                let value = w.get(r * side + c, j) / max_abs;
+                let value = w.get(vec![r * side + c, j]) / max_abs;
                 if value >= 0.0 {
                     let x = (255.0 * (1.0 - value)) as u8;
                     color = RGBColor(255, x, x);

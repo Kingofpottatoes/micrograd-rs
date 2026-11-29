@@ -44,8 +44,8 @@ impl Adam {
         let mut m = Vec::new();
         let mut v = Vec::new();
         for p in param_list.iter() {
-            m.push(Tensor::fill(p.data().rows(), p.data().cols(), 0.0));
-            v.push(Tensor::fill(p.data().rows(), p.data().cols(), 0.0));
+            m.push(Tensor::fill(vec![p.data().rows(), p.data().cols()], 0.0));
+            v.push(Tensor::fill(vec![p.data().rows(), p.data().cols()], 0.0));
         }
         Adam {
             param_list,

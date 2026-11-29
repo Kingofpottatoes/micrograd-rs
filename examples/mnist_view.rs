@@ -5,7 +5,7 @@ fn main() {
     let labels = load_labels("data/mnist/train-labels-idx1-ubyte");
     for r in 0..28 {
         for c in 0..28 {
-            let pixel = images.get(0, r * 28 + c);
+            let pixel = images.get(vec![0, r * 28 + c]);
             if pixel > 0.5 {
                 print!("#");
             } else if pixel > 0.0 {

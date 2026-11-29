@@ -11,7 +11,7 @@ fn linear_output_size_check() {
     let k = rand::random_range(1..10);
     let m = rand::random_range(1..10);
     let layer = Linear::new(k, m);
-    let var = Var::new(Tensor::rand(n, k));
+    let var = Var::new(Tensor::rand(vec![n, k]));
     let out = layer.forward(&var);
     assert_eq!(out.data().rows(), n);
     assert_eq!(out.data().cols(), m);
@@ -33,7 +33,7 @@ fn tanh_matches_var_op() {
     let n = rand::random_range(1..10);
     let k = rand::random_range(1..10);
     let layer = Tanh;
-    let var = Var::new(Tensor::rand(n, k));
+    let var = Var::new(Tensor::rand(vec![n, k]));
     let out = layer.forward(&var);
     let out2 = var.tanh();
     assert_eq!(*out.data(), *out2.data());
@@ -49,7 +49,7 @@ fn sigmoid_matches_var_op() {
     let n = rand::random_range(1..10);
     let k = rand::random_range(1..10);
     let layer = Sigmoid;
-    let var = Var::new(Tensor::rand(n, k));
+    let var = Var::new(Tensor::rand(vec![n, k]));
     let out = layer.forward(&var);
     let out2 = var.sigmoid();
     assert_eq!(*out.data(), *out2.data());
@@ -65,7 +65,7 @@ fn relu_matches_var_op() {
     let n = rand::random_range(1..10);
     let k = rand::random_range(1..10);
     let layer = Relu;
-    let var = Var::new(Tensor::rand(n, k));
+    let var = Var::new(Tensor::rand(vec![n, k]));
     let out = layer.forward(&var);
     let out2 = var.relu();
     assert_eq!(*out.data(), *out2.data());
@@ -84,7 +84,7 @@ fn sequential_check() {
     let b = rand::random_range(1..10);
     let c = rand::random_range(1..10);
 
-    let var = Var::new(Tensor::rand(n, a));
+    let var = Var::new(Tensor::rand(vec![n, a]));
     let model = Sequential::new(vec![
         Box::new(Linear::new(a, b)),
         Box::new(Tanh),
@@ -104,8 +104,8 @@ fn sequential_learns_xor() {
     //training set
     let xor_vec = vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
     let target_vec = vec![0.0, 1.0, 1.0, 0.0];
-    let xor = Var::new(Tensor::from_vec(xor_vec, 4, 2));
-    let target = Var::new(Tensor::from_vec(target_vec, 4, 1));
+    let xor = Var::new(Tensor::from_vec(xor_vec, vec![4, 2]));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
     //2 layers
     let model = Sequential::new(vec![
         Box::new(Linear::new(2, 8)),
@@ -129,14 +129,14 @@ fn sequential_learns_xor() {
             p.apply_delta(&delta);
         }
         if i % 300 == 0 {
-            println!("{i}: loss:{}", loss.data().get(0, 0));
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
         }
     }
     let output = model.forward(&xor);
     let loss = mse_loss(&output, &target);
-    let final_loss = loss.data().get(0, 0);
+    let final_loss = loss.data().get(vec![0, 0]);
     assert!(final_loss < 0.05, "final loss too high: {}", final_loss);
     for i in 0..4 {
-        println!("{}", output.data().get(i, 0))
+        println!("{}", output.data().get(vec![i, 0]))
     }
 }

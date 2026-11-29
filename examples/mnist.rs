@@ -32,12 +32,15 @@ fn main() {
             let (x, y) = dataloader.batch(chunk);
             let output = model.forward(&Var::new(x));
             let loss = cross_entropy_loss(&output, &Var::new(y));
-            losses.push(loss.data().get(0, 0));
+            losses.push(loss.data().get(vec![0, 0]));
             adam.zero_grad();
             loss.backward();
             adam.step();
             if i % 100 == 0 {
-                println!("epoch {epoch}, batch {i}: loss {}", loss.data().get(0, 0));
+                println!(
+                    "epoch {epoch}, batch {i}: loss {}",
+                    loss.data().get(vec![0, 0])
+                );
             }
         }
     }
@@ -57,5 +60,6 @@ fn main() {
         &model.parameters()[0].data(),
         128,
         "plot_results/weights.png",
-    ).unwrap();
+    )
+    .unwrap();
 }

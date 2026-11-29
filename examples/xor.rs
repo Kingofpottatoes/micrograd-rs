@@ -10,8 +10,8 @@ fn main() {
     //training set
     let xor_vec = vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
     let target_vec = vec![0.0, 1.0, 1.0, 0.0];
-    let xor = Var::new(Tensor::from_vec(xor_vec, 4, 2));
-    let target = Var::new(Tensor::from_vec(target_vec, 4, 1));
+    let xor = Var::new(Tensor::from_vec(xor_vec, vec![4, 2]));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
     //2 layers
     let model = Sequential::new(vec![
         Box::new(Linear::new(2, 4)),
@@ -30,13 +30,13 @@ fn main() {
         loss.backward();
         sgd.step();
         if i % 300 == 0 {
-            println!("{i}: loss:{}", loss.data().get(0, 0));
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
         }
     }
     let output = model.forward(&xor);
     let loss = bce_loss(&output, &target);
-    println!("loss:{}", loss.data().get(0, 0));
+    println!("loss:{}", loss.data().get(vec![0, 0]));
     for i in 0..4 {
-        println!("{}", output.data().get(i, 0))
+        println!("{}", output.data().get(vec![i, 0]))
     }
 }
