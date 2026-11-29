@@ -3,25 +3,29 @@ use rand::RngExt;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tensor {
     data: Vec<f32>,
-    rows: usize,
-    columns: usize,
+    shape: Vec<usize>,
 }
 
 impl Tensor {
-    pub fn fill(rows: usize, cols: usize, value: f32) -> Tensor {
+    pub fn ndim(&self) -> usize {
+        self.shape.len()
+    }
+    pub fn strides(&self, dim: usize) -> usize {
+        let mut next_dims_size = 1;
+        for dim_size in (dim + 1)..(self.shape.len()) {
+            next_dims_size *= self.shape[dim_size];
+        }
+        next_dims_size
+    }
+    pub fn fill(shape: Vec<usize>, value: f32) -> Tensor {
         Tensor {
-            data: vec![value; rows * cols],
-            rows,
-            columns: cols,
+            data: vec![value; shape.iter().product()],
+            shape: shape,
         }
     }
-    pub fn from_vec(data: Vec<f32>, rows: usize, cols: usize) -> Tensor {
-        assert_eq!(data.len(), rows * cols);
-        Tensor {
-            data,
-            rows,
-            columns: cols,
-        }
+    pub fn from_vec(data: Vec<f32>, shape: Vec<usize>) -> Tensor {
+        assert_eq!(data.len(), shape.iter().product());
+        Tensor { data, shape }
     }
     pub fn identity(size: usize) -> Tensor {
         let mut identity_vec = Vec::new();
@@ -34,92 +38,96 @@ impl Tensor {
                 }
             }
         }
-        Tensor::from_vec(identity_vec, size, size)
+        Tensor::from_vec(identity_vec, vec![size, size])
     }
-    pub fn rand(rows: usize, cols: usize) -> Tensor {
+    pub fn rand(shape: Vec<usize>) -> Tensor {
         let mut data = Vec::new();
         let mut rng = rand::rng();
-        for _ in 0..(rows * cols) {
+        for _ in 0..shape.iter().product() {
             data.push(rng.random_range(-1.0..1.0));
         }
-        Tensor {
-            data,
-            rows,
-            columns: cols,
+        Tensor::from_vec(data, shape)
+    }
+    pub fn flat_index(&self, indices: Vec<usize>) -> usize {
+        let mut flattened_indice = 0;
+        for dim in 0..(self.shape.len()) {
+            assert!(indices[dim] < self.shape[dim]);
+            let next_dims_size = self.strides(dim);
+            flattened_indice += indices[dim] * next_dims_size;
         }
+        flattened_indice
     }
-    pub fn get(&self, i: usize, j: usize) -> f32 {
-        assert!(i < self.rows, "row index out of bounds");
-        assert!(j < self.columns, "column index out of bounds");
-        self.data[i * self.columns + j]
+    pub fn get(&self, indices: Vec<usize>) -> f32 {
+        let flattened_indice = self.flat_index(indices);
+        self.data[flattened_indice]
     }
-    pub fn set(&mut self, i: usize, j: usize, value: f32) {
-        assert!(i < self.rows, "row index out of bounds");
-        assert!(j < self.columns, "column index out of bounds");
-        self.data[i * self.columns + j] = value
+    pub fn set(&mut self, indices: Vec<usize>, value: f32) {
+        let flattened_indice = self.flat_index(indices);
+        self.data[flattened_indice] = value;
     }
     pub fn data(&self) -> &[f32] {
         &self.data
     }
     pub fn rows(&self) -> usize {
-        self.rows
+        self.shape[0]
     }
     pub fn cols(&self) -> usize {
-        self.columns
+        self.shape[1]
     }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.columns, other.rows);
+        assert_eq!(self.ndim(), 2);
+        assert_eq!(other.ndim(), 2);
         let mut data = Vec::new();
-        for i in 0..self.rows {
-            for j in 0..other.columns {
+        for i in 0..self.rows() {
+            for j in 0..other.cols() {
                 let mut sum: f32 = 0.0;
-                for k in 0..self.columns {
-                    sum += self.data[k + self.columns * i] * other.data[k * other.columns + j];
+                for k in 0..self.cols() {
+                    sum += self.data[k + self.cols() * i] * other.data[k * other.cols() + j];
                 }
                 data.push(sum);
             }
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: other.columns,
+            shape: vec![self.rows(), other.cols()],
         }
     }
     pub fn transpose(&self) -> Tensor {
-        let mut trans = Tensor::fill(self.columns, self.rows, 0.0);
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                trans.set(j, i, self.get(i, j));
+        assert_eq!(self.ndim(), 2);
+        let mut trans = Tensor::fill(vec![self.cols(), self.rows()], 0.0);
+        for i in 0..self.rows() {
+            for j in 0..self.cols() {
+                trans.set(vec![j, i], self.get(vec![i, j]));
             }
         }
         trans
     }
     pub fn add_row(&self, row: &Tensor) -> Tensor {
-        assert_eq!(row.rows, 1);
-        assert_eq!(row.columns, self.columns);
+        assert_eq!(self.ndim(), 2);
+        assert_eq!(row.rows(), 1);
+        assert_eq!(row.cols(), self.cols());
         let mut data = Vec::new();
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data.push(self.data[i * self.columns + j] + row.data[j]);
+        for i in 0..self.rows() {
+            for j in 0..self.cols() {
+                data.push(self.data[i * self.cols() + j] + row.data[j]);
             }
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: vec![self.rows(), self.cols()],
         }
     }
     pub fn sum_rows(&self) -> Tensor {
-        let mut data = vec![0.0; self.columns];
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data[j] += self.data[i * self.columns + j];
+        assert_eq!(self.ndim(), 2);
+        let mut data = vec![0.0; self.cols()];
+        for i in 0..self.rows() {
+            for j in 0..self.cols() {
+                data[j] += self.data[i * self.cols() + j];
             }
         }
         Tensor {
             data,
-            rows: 1,
-            columns: self.columns,
+            shape: vec![1, self.cols()],
         }
     }
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Tensor {
@@ -129,23 +137,18 @@ impl Tensor {
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: self.shape.clone(),
         }
     }
     pub fn add(&self, other: &Tensor) -> Tensor {
+        assert_eq!(self.shape, other.shape);
         let mut data = Vec::new();
-        assert_eq!(self.rows, other.rows);
-        assert_eq!(self.columns, other.columns);
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data.push(self.data[i * self.columns + j] + other.data[i * other.columns + j]);
-            }
+        for i in 0..self.data.len() {
+            data.push(self.data[i] + other.data[i]);
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: self.shape.clone(),
         }
     }
     pub fn sum(&self) -> f32 {
@@ -156,64 +159,53 @@ impl Tensor {
         sum
     }
     pub fn mul_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.rows, other.rows);
-        assert_eq!(self.columns, other.columns);
+        assert_eq!(self.shape, other.shape);
         let mut data = Vec::new();
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data.push(self.data[i * self.columns + j] * other.data[i * other.columns + j]);
-            }
+        for i in 0..self.data.len() {
+            data.push(self.data[i] * other.data[i]);
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: self.shape.clone(),
         }
     }
     pub fn div_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.rows, other.rows);
-        assert_eq!(self.columns, other.columns);
+        assert_eq!(self.shape, other.shape);
         let mut data = Vec::new();
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data.push(self.data[i * self.columns + j] / other.data[i * other.columns + j]);
-            }
+        for i in 0..self.data.len() {
+            data.push(self.data[i] / other.data[i]);
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: self.shape.clone(),
         }
     }
     pub fn scale(&self, v: f32) -> Tensor {
         let mut data = Vec::new();
-        for i in 0..self.rows {
-            for j in 0..self.columns {
-                data.push(self.data[i * self.columns + j] * v);
-            }
+        for i in 0..self.data.len() {
+            data.push(self.data[i] * v);
         }
         Tensor {
             data,
-            rows: self.rows,
-            columns: self.columns,
+            shape: self.shape.clone(),
         }
     }
     pub fn softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
-        for i in 0..out.rows {
+        for row in out.data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
-            for j in 0..out.columns {
-                if out.get(i, j) > max {
-                    max = out.get(i, j);
+            for &x in row.iter() {
+                if x >= max {
+                    max = x;
                 }
             }
             let mut sum = 0.0;
-            for j in 0..out.columns {
-                out.data[i * out.columns + j] = (out.data[i * out.columns + j] - max).exp();
-                sum += out.data[i * out.columns + j];
+            for x in row.iter_mut() {
+                *x = (*x - max).exp();
+                sum += *x;
             }
-            for j in 0..out.columns {
-                out.data[i * out.columns + j] /= sum;
+            for x in row.iter_mut() {
+                *x = *x / sum;
             }
         }
 
@@ -221,20 +213,21 @@ impl Tensor {
     }
     pub fn log_softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
-        for i in 0..out.rows {
+        for row in out.data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
-            for j in 0..out.columns {
-                if out.get(i, j) > max {
-                    max = out.get(i, j);
+            for &x in row.iter() {
+                if x >= max {
+                    max = x;
                 }
             }
             let mut sum = 0.0;
-            for j in 0..out.columns {
-                out.data[i * out.columns + j] -= max;
-                sum += out.data[i * out.columns + j].exp();
+            for x in row.iter_mut() {
+                *x = *x - max;
+                sum += (*x).exp();
             }
-            for j in 0..out.columns {
-                out.data[i * out.columns + j] -= sum.ln();
+            sum = sum.ln();
+            for x in row.iter_mut() {
+                *x = *x - sum;
             }
         }
 
@@ -242,14 +235,14 @@ impl Tensor {
     }
     pub fn argmax_rows(&self) -> Vec<usize> {
         let mut maximums = Vec::new();
-        for i in 0..self.rows {
-            let mut j_max = 0;
-            for j in 0..self.columns {
-                if self.get(i, j) > self.get(i, j_max) {
-                    j_max = j;
+        for row in self.data.chunks(*self.shape.last().unwrap()) {
+            let mut jmax = 0;
+            for (j, &x) in row.iter().enumerate() {
+                if x > row[jmax] {
+                    jmax = j;
                 }
             }
-            maximums.push(j_max);
+            maximums.push(jmax);
         }
         maximums
     }
@@ -257,9 +250,11 @@ impl Tensor {
         let rows = indices.len();
         let mut data = Vec::new();
         for &i in indices.iter() {
-            assert!(i < self.rows, "Index out of range");
-            data.extend_from_slice(&self.data[(i * self.columns)..((i + 1) * self.columns)]);
+            assert!(i < self.rows(), "Index out of range");
+            data.extend_from_slice(&self.data[(i * self.strides(0))..((i + 1) * self.strides(0))]);
         }
-        Tensor::from_vec(data, rows, self.columns)
+        let mut new_shape = self.shape.clone();
+        new_shape[0] = rows;
+        Tensor::from_vec(data, new_shape)
     }
 }
