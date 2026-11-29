@@ -51,7 +51,7 @@ impl Tensor {
     pub fn flat_index(&self, indices: Vec<usize>) -> usize {
         let mut flattened_indice = 0;
         for dim in 0..(self.shape.len()) {
-            assert!(indices[dim] < self.shape[dim]);
+            assert!(indices[dim] < self.shape[dim],"index out of bound on dim : {dim}");
             let next_dims_size = self.strides(dim);
             flattened_indice += indices[dim] * next_dims_size;
         }

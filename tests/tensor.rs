@@ -88,7 +88,7 @@ fn get_get_set_value() {
 }
 //set
 #[test]
-#[should_panic(expected = "row index out of bounds")]
+#[should_panic(expected = "index out of bound on dim : 0")]
 fn set_rows_out_of_bounds() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
@@ -96,7 +96,7 @@ fn set_rows_out_of_bounds() {
     t.set(vec![rows, cols - 1], 1.0);
 }
 #[test]
-#[should_panic(expected = "column index out of bounds")]
+#[should_panic(expected = "index out of bound on dim : 1")]
 fn set_cols_out_of_bounds() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
@@ -105,7 +105,7 @@ fn set_cols_out_of_bounds() {
 }
 //get
 #[test]
-#[should_panic(expected = "row index out of bounds")]
+#[should_panic(expected = "index out of bound on dim : 0")]
 fn get_rows_out_of_bounds() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
@@ -113,7 +113,7 @@ fn get_rows_out_of_bounds() {
     t.get(vec![rows, cols - 1]);
 }
 #[test]
-#[should_panic(expected = "column index out of bounds")]
+#[should_panic(expected = "index out of bound on dim : 1")]
 fn get_cols_out_of_bounds() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
@@ -121,7 +121,7 @@ fn get_cols_out_of_bounds() {
     t.get(vec![rows - 1, cols]);
 }
 #[test]
-#[should_panic(expected = "column index out of bounds")]
+#[should_panic(expected = "index out of bound on dim : 1")]
 fn get_cols_overflow_into_next_row() {
     //acces could be valid ([0*(cols+1) +j]) but shouldnt be accepted because there is only cols columns and not cols+1
     let rows = rand::random_range(2..10);
