@@ -9,17 +9,11 @@ use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-#[derive(Clone)]
-pub enum TOp {
-    Leaf,
-    Dyn(Rc<dyn Op>),
-}
-
 pub struct VarData {
     data: Tensor,
     grad: Tensor,
     children: Vec<Var>,
-    op: TOp,
+    op: Option<Rc<dyn Op>>,
 }
 
 #[derive(Clone)]
@@ -32,7 +26,7 @@ impl Var {
     pub fn grad(&self) -> Ref<'_, Tensor> {
         Ref::map(self.0.borrow(), |d| &d.grad)
     }
-    pub fn from_op(data: Tensor, children: Vec<Var>, op: TOp) -> Var {
+    pub fn from_op(data: Tensor, children: Vec<Var>, op: Option<Rc<dyn Op>>) -> Var {
         let grad = Tensor::fill(data.shape(), 0.0);
         Var(Rc::new(RefCell::new(VarData {
             data,
@@ -42,7 +36,7 @@ impl Var {
         })))
     }
     pub fn new(data: Tensor) -> Var {
-        Var::from_op(data, vec![], TOp::Leaf)
+        Var::from_op(data, vec![], None)
     }
     pub fn matmul(&self, other: &Var) -> Var {
         Var::apply(Rc::new(MatMul), &[self, other])
@@ -87,7 +81,7 @@ impl Var {
             op.forward(&inputs_value)
         };
         let children = inputs.iter().map(|v| (*v).clone()).collect();
-        Var::from_op(output, children, TOp::Dyn(op))
+        Var::from_op(output, children, Some(op))
     }
     pub fn cross_entropy(&self, target: &Var) -> Var {
         Var::apply(Rc::new(CrossEntropy), &[self, target])
@@ -101,36 +95,32 @@ impl Var {
         let data = self.data().clone();
         let grad = self.grad().clone();
         let children = self.0.borrow().children.clone();
-        match op {
-            TOp::Leaf => {}
-            TOp::Dyn(op) => {
-                let grads = {
-                    let children_ref: Vec<Ref<Tensor>> =
-                        children.iter().map(|c| c.data()).collect();
-                    let children_value: Vec<&Tensor> = children_ref.iter().map(|r| &**r).collect();
-                    op.backward(&children_value, &grad, &data)
-                };
-                assert_eq!(grads.len(), children.len());
-                for (child, g) in children.iter().zip(grads.iter()) {
-                    child.accumulate_grad(g);
-                }
+        if let Some(op) = op {
+            let grads = {
+                let children_ref: Vec<Ref<Tensor>> = children.iter().map(|c| c.data()).collect();
+                let children_value: Vec<&Tensor> = children_ref.iter().map(|r| &**r).collect();
+                op.backward(&children_value, &grad, &data)
+            };
+            assert_eq!(grads.len(), children.len());
+            for (child, g) in children.iter().zip(grads.iter()) {
+                child.accumulate_grad(g);
             }
         }
     }
     pub fn backward(&self) {
-        assert_eq!(self.data().rows(), 1);
-        assert_eq!(self.data().cols(), 1);
+        let shape = self.data().shape();
+        assert_eq!(shape, [1, 1]);
         let mut visited = HashSet::new();
         let mut topo = Vec::new();
         build_topo(self, &mut visited, &mut topo);
-        self.0.borrow_mut().grad = Tensor::fill(vec![1, 1], 1.0);
+        self.0.borrow_mut().grad = Tensor::fill(shape, 1.0);
         for var in topo.iter().rev() {
             var.local_backward();
         }
     }
     pub fn set_grad(&self, value: f32) {
         let mut g = self.0.borrow_mut();
-        g.grad = Tensor::fill(vec![g.data.rows(), g.data.cols()], value);
+        g.grad = Tensor::fill(g.data.shape(), value);
     }
     pub fn apply_delta(&self, delta: &Tensor) {
         let mut d = self.0.borrow_mut();
