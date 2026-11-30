@@ -1,5 +1,6 @@
 use crate::ops::Op;
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
+use crate::ops::mat::{AddRow, MatMul};
 use crate::tensor::Tensor;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
@@ -9,8 +10,6 @@ use std::rc::Rc;
 pub enum TOp {
     Leaf,
     Sum,
-    MatMul,
-    AddRow,
     Tanh,
     Sigmoid,
     ReLu,
@@ -49,11 +48,7 @@ impl Var {
         Var::from_op(data, vec![], TOp::Leaf)
     }
     pub fn matmul(&self, other: &Var) -> Var {
-        return Var::from_op(
-            self.data().matmul(&other.data()),
-            vec![self.clone(), other.clone()],
-            TOp::MatMul,
-        );
+        Var::apply(Rc::new(MatMul), &[self, other])
     }
     pub fn tanh(&self) -> Var {
         return Var::from_op(self.data().map(f32::tanh), vec![self.clone()], TOp::Tanh);
@@ -79,8 +74,7 @@ impl Var {
         );
     }
     pub fn add_row(&self, bias: &Var) -> Var {
-        let data = self.data().add_row(&bias.data());
-        Var::from_op(data, vec![self.clone(), bias.clone()], TOp::AddRow)
+        Var::apply(Rc::new(AddRow), &[self, bias])
     }
     pub fn mul_elem(&self, other: &Var) -> Var {
         Var::apply(Rc::new(MulElem), &[self, other])
@@ -144,18 +138,6 @@ impl Var {
                     grad.get(vec![0, 0]),
                 );
                 children[0].accumulate_grad(&contribution);
-            }
-            TOp::MatMul => {
-                let a = children[0].data().clone();
-                let b = children[1].data().clone();
-                let da = grad.matmul(&b.transpose());
-                let db = a.transpose().matmul(&grad);
-                children[0].accumulate_grad(&da);
-                children[1].accumulate_grad(&db);
-            }
-            TOp::AddRow => {
-                children[0].accumulate_grad(&grad);
-                children[1].accumulate_grad(&grad.sum_rows());
             }
             TOp::Tanh => {
                 let contribution = data.map(|y| 1.0 - y * y).mul_elem(&grad);
