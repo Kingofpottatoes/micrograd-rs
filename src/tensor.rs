@@ -93,6 +93,13 @@ impl Tensor {
     pub fn matmul(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.ndim(), 2);
         assert_eq!(other.ndim(), 2);
+        assert_eq!(
+            self.cols(),
+            other.rows(),
+            "matmul shape mismatch: {:?} x {:?}",
+            self.shape,
+            other.shape
+        );
         let mut data = Vec::new();
         for i in 0..self.rows() {
             for j in 0..other.cols() {
