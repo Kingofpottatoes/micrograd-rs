@@ -1,4 +1,5 @@
 use crate::ops::Op;
+use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::mat::{AddRow, MatMul};
 use crate::tensor::Tensor;
@@ -10,9 +11,6 @@ use std::rc::Rc;
 pub enum TOp {
     Leaf,
     Sum,
-    Tanh,
-    Sigmoid,
-    ReLu,
     Mean,
     CrossEntropy,
     Dyn(Rc<dyn Op>),
@@ -51,7 +49,7 @@ impl Var {
         Var::apply(Rc::new(MatMul), &[self, other])
     }
     pub fn tanh(&self) -> Var {
-        return Var::from_op(self.data().map(f32::tanh), vec![self.clone()], TOp::Tanh);
+        Var::apply(Rc::new(Tanh), &[self])
     }
     pub fn sum(&self) -> Var {
         let data = Tensor::fill(vec![1, 1], self.data().sum());
@@ -67,11 +65,7 @@ impl Var {
         Var::apply(Rc::new(Scale(scale)), &[self])
     }
     pub fn sigmoid(&self) -> Var {
-        return Var::from_op(
-            self.data().map(|x| 1.0 / (1.0 + ((-x).exp()))),
-            vec![self.clone()],
-            TOp::Sigmoid,
-        );
+        Var::apply(Rc::new(Sigmoid), &[self])
     }
     pub fn add_row(&self, bias: &Var) -> Var {
         Var::apply(Rc::new(AddRow), &[self, bias])
@@ -80,11 +74,7 @@ impl Var {
         Var::apply(Rc::new(MulElem), &[self, other])
     }
     pub fn relu(&self) -> Var {
-        return Var::from_op(
-            self.data().map(|x| x.max(0.0)),
-            vec![self.clone()],
-            TOp::ReLu,
-        );
+        Var::apply(Rc::new(Relu), &[self])
     }
     pub fn log(&self) -> Var {
         Var::apply(Rc::new(Log), &[self])
@@ -137,20 +127,6 @@ impl Var {
                     vec![children[0].data().rows(), children[0].data().cols()],
                     grad.get(vec![0, 0]),
                 );
-                children[0].accumulate_grad(&contribution);
-            }
-            TOp::Tanh => {
-                let contribution = data.map(|y| 1.0 - y * y).mul_elem(&grad);
-                children[0].accumulate_grad(&contribution);
-            }
-            TOp::Sigmoid => {
-                let contribution = grad.mul_elem(&data.map(|y| y * (1.0 - y)));
-                children[0].accumulate_grad(&contribution);
-            }
-            TOp::ReLu => {
-                let contribution = data
-                    .map(|x| if x > 0.0 { 1.0 } else { 0.0 })
-                    .mul_elem(&grad);
                 children[0].accumulate_grad(&contribution);
             }
             TOp::Mean => {

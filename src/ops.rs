@@ -1,5 +1,6 @@
 use crate::tensor::Tensor;
 
+pub mod activation;
 pub mod elementwise;
 pub mod mat;
 

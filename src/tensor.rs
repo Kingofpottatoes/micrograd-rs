@@ -174,6 +174,17 @@ impl Tensor {
             shape: self.shape.clone(),
         }
     }
+    pub fn sub(&self, other: &Tensor) -> Tensor {
+        assert_eq!(self.shape, other.shape);
+        let mut data = Vec::new();
+        for i in 0..self.data.len() {
+            data.push(self.data[i] - other.data[i]);
+        }
+        Tensor {
+            data,
+            shape: self.shape.clone(),
+        }
+    }
     pub fn sum(&self) -> f32 {
         let mut sum = 0.0;
         for value in self.data.iter() {
