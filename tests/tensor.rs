@@ -168,6 +168,38 @@ fn cols_should_give_columns() {
     let t = Tensor::rand(vec![rows, cols]);
     assert_eq!(t.cols(), cols);
 }
+
+//--------------
+//---RESHAPE----
+//--------------
+#[test]
+fn reshape_keeps_data() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand(vec![rows, cols]);
+    let t0 = t.data().to_vec();
+    assert_eq!(t0, t.reshape(vec![rows * cols]).data())
+}
+
+#[test]
+#[should_panic]
+fn reshape_wrong_size_panics() {
+    let rows = 2;
+    let cols = 3;
+    let t = Tensor::rand(vec![rows, cols]);
+    t.reshape(vec![4, 2]);
+}
+
+#[test]
+fn reshape_round_trip() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let mut t = Tensor::rand(vec![rows, cols]);
+    let t0 = t.clone();
+    t = t.reshape(vec![cols, rows]);
+    t = t.reshape(vec![rows, cols]);
+    assert_eq!(t, t0)
+}
 //--------------
 //--TRANSPOSE---
 //--------------

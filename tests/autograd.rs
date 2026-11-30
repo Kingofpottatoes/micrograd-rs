@@ -21,6 +21,14 @@ fn tanh_grad() {
 }
 
 #[test]
+fn tanh_n_d_grad() {
+    let t = Tensor::rand(vec![2, 3, 4]);
+    let w = Var::new(Tensor::rand(vec![2, 3, 4]));
+    let error = check_grad(|v| v.tanh().mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2, "max error: {} (shape={:?})", error, t.shape());
+}
+
+#[test]
 fn sigmoid_grad() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
