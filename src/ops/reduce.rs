@@ -21,7 +21,7 @@ impl Op for Mean {
         assert_eq!(inputs.len(), 1);
         Tensor::fill(
             vec![1, 1],
-            inputs[0].sum() / (inputs[0].rows() as f32 * inputs[0].cols() as f32),
+            inputs[0].sum() / (inputs[0].data().len()) as f32,
         )
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
