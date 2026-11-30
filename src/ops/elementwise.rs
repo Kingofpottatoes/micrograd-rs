@@ -60,6 +60,6 @@ impl Op for Log {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 1);
-        vec![grad_out.div_elem(&inputs[0].map(|x| 1.0 / x))]
+        vec![grad_out.div_elem(&inputs[0])]
     }
 }

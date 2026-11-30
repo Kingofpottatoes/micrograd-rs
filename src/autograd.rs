@@ -1,17 +1,14 @@
+use crate::ops::Op;
+use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::tensor::Tensor;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub enum TOp {
     Leaf,
     Sum,
-    Add,
-    Sub,
-    Scale(f32),
-    Log,
-    MulElem,
     MatMul,
     AddRow,
     Tanh,
@@ -19,6 +16,7 @@ pub enum TOp {
     ReLu,
     Mean,
     CrossEntropy,
+    Dyn(Rc<dyn Op>),
 }
 
 pub struct VarData {
@@ -39,7 +37,7 @@ impl Var {
         Ref::map(self.0.borrow(), |d| &d.grad)
     }
     pub fn from_op(data: Tensor, children: Vec<Var>, op: TOp) -> Var {
-        let grad = Tensor::fill(vec![data.rows(), data.cols()], 0.0);
+        let grad = Tensor::fill(data.shape(), 0.0);
         Var(Rc::new(RefCell::new(VarData {
             data,
             grad,
@@ -65,18 +63,13 @@ impl Var {
         Var::from_op(data, vec![self.clone()], TOp::Sum)
     }
     pub fn add(&self, other: &Var) -> Var {
-        return Var::from_op(
-            self.data().add(&other.data()),
-            vec![self.clone(), other.clone()],
-            TOp::Add,
-        );
+        Var::apply(Rc::new(Add), &[self, other])
+    }
+    pub fn sub(&self, other: &Var) -> Var {
+        Var::apply(Rc::new(Sub), &[self, other])
     }
     pub fn scale(&self, scale: f32) -> Var {
-        return Var::from_op(
-            self.data().scale(scale),
-            vec![self.clone()],
-            TOp::Scale(scale),
-        );
+        Var::apply(Rc::new(Scale(scale)), &[self])
     }
     pub fn sigmoid(&self) -> Var {
         return Var::from_op(
@@ -85,20 +78,12 @@ impl Var {
             TOp::Sigmoid,
         );
     }
-    pub fn sub(&self, other: &Var) -> Var {
-        return Var::from_op(
-            self.data().add(&other.data().scale(-1.0)),
-            vec![self.clone(), other.clone()],
-            TOp::Sub,
-        );
-    }
     pub fn add_row(&self, bias: &Var) -> Var {
         let data = self.data().add_row(&bias.data());
         Var::from_op(data, vec![self.clone(), bias.clone()], TOp::AddRow)
     }
     pub fn mul_elem(&self, other: &Var) -> Var {
-        let data = self.data().mul_elem(&other.data());
-        Var::from_op(data, vec![self.clone(), other.clone()], TOp::MulElem)
+        Var::apply(Rc::new(MulElem), &[self, other])
     }
     pub fn relu(&self) -> Var {
         return Var::from_op(
@@ -108,7 +93,7 @@ impl Var {
         );
     }
     pub fn log(&self) -> Var {
-        return Var::from_op(self.data().map(|x| x.ln()), vec![self.clone()], TOp::Log);
+        Var::apply(Rc::new(Log), &[self])
     }
     pub fn mean(&self) -> Var {
         return Var::from_op(
@@ -119,6 +104,15 @@ impl Var {
             vec![self.clone()],
             TOp::Mean,
         );
+    }
+    pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
+        let output = {
+            let inputs_ref: Vec<Ref<Tensor>> = inputs.iter().map(|v| v.data()).collect();
+            let inputs_value: Vec<&Tensor> = inputs_ref.iter().map(|r| &**r).collect();
+            op.forward(&inputs_value)
+        };
+        let children = inputs.iter().map(|v| (*v).clone()).collect();
+        Var::from_op(output, children, TOp::Dyn(op))
     }
     pub fn cross_entropy(&self, target: &Var) -> Var {
         let n = self.data().rows() as f32;
@@ -138,7 +132,7 @@ impl Var {
         d.grad = d.grad.add(g);
     }
     fn local_backward(&self) {
-        let op = self.0.borrow().op;
+        let op = self.0.borrow().op.clone();
         let data = self.data().clone();
         let grad = self.grad().clone();
         let children = self.0.borrow().children.clone();
@@ -151,17 +145,6 @@ impl Var {
                 );
                 children[0].accumulate_grad(&contribution);
             }
-            TOp::Add => {
-                children[0].accumulate_grad(&grad);
-                children[1].accumulate_grad(&grad);
-            }
-            TOp::Sub => {
-                children[0].accumulate_grad(&grad);
-                children[1].accumulate_grad(&grad.scale(-1.0));
-            }
-            TOp::Scale(scale) => {
-                children[0].accumulate_grad(&grad.scale(scale));
-            }
             TOp::MatMul => {
                 let a = children[0].data().clone();
                 let b = children[1].data().clone();
@@ -169,12 +152,6 @@ impl Var {
                 let db = a.transpose().matmul(&grad);
                 children[0].accumulate_grad(&da);
                 children[1].accumulate_grad(&db);
-            }
-            TOp::MulElem => {
-                let a = children[0].data().clone();
-                let b = children[1].data().clone();
-                children[0].accumulate_grad(&grad.mul_elem(&b));
-                children[1].accumulate_grad(&grad.mul_elem(&a));
             }
             TOp::AddRow => {
                 children[0].accumulate_grad(&grad);
@@ -194,10 +171,6 @@ impl Var {
                     .mul_elem(&grad);
                 children[0].accumulate_grad(&contribution);
             }
-            TOp::Log => {
-                let contribution = grad.mul_elem(&children[0].data().map(|x| x.powi(-1)));
-                children[0].accumulate_grad(&contribution);
-            }
             TOp::Mean => {
                 let n = (children[0].data().rows() * children[0].data().cols()) as f32;
                 let contribution = Tensor::fill(
@@ -212,6 +185,18 @@ impl Var {
                 let probs = children[0].data().softmax_rows();
                 let contribution = (probs.add(&children[1].data().scale(-1.0))).scale(g / n);
                 children[0].accumulate_grad(&contribution);
+            }
+            TOp::Dyn(op) => {
+                let grads = {
+                    let children_ref: Vec<Ref<Tensor>> =
+                        children.iter().map(|c| c.data()).collect();
+                    let children_value: Vec<&Tensor> = children_ref.iter().map(|r| &**r).collect();
+                    op.backward(&children_value, &grad, &data)
+                };
+                assert_eq!(grads.len(), children.len());
+                for (child, g) in children.iter().zip(grads.iter()) {
+                    child.accumulate_grad(g);
+                }
             }
         }
     }
