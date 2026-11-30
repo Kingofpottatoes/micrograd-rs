@@ -17,6 +17,16 @@ impl Tensor {
         }
         next_dims_size
     }
+    pub fn shape(&self)->Vec<usize>{
+        self.shape.clone()
+    }
+    pub fn reshape(self,new_shape:Vec<usize>)->Tensor{
+        assert_eq!(self.shape.iter().product::<usize>(),new_shape.iter().product());
+        Tensor{
+            data:self.data,
+            shape:new_shape,
+        }
+    }
     pub fn fill(shape: Vec<usize>, value: f32) -> Tensor {
         Tensor {
             data: vec![value; shape.iter().product()],
