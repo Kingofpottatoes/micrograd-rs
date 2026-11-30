@@ -1,0 +1,8 @@
+use crate::tensor::Tensor;
+
+pub mod elementwise;
+
+pub trait Op {
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, output: &Tensor) -> Vec<Tensor>;
+    fn forward(&self, data: &[&Tensor]) -> Tensor;
+}
