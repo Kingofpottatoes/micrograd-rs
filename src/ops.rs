@@ -2,6 +2,7 @@ use crate::tensor::Tensor;
 
 pub mod activation;
 pub mod elementwise;
+pub mod loss;
 pub mod mat;
 pub mod reduce;
 

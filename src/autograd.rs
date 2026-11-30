@@ -1,7 +1,9 @@
 use crate::ops::Op;
 use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
+use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AddRow, MatMul};
+use crate::ops::reduce::{Mean, Sum};
 use crate::tensor::Tensor;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
@@ -10,9 +12,6 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub enum TOp {
     Leaf,
-    Sum,
-    Mean,
-    CrossEntropy,
     Dyn(Rc<dyn Op>),
 }
 
@@ -52,8 +51,7 @@ impl Var {
         Var::apply(Rc::new(Tanh), &[self])
     }
     pub fn sum(&self) -> Var {
-        let data = Tensor::fill(vec![1, 1], self.data().sum());
-        Var::from_op(data, vec![self.clone()], TOp::Sum)
+        Var::apply(Rc::new(Sum), &[self])
     }
     pub fn add(&self, other: &Var) -> Var {
         Var::apply(Rc::new(Add), &[self, other])
@@ -80,14 +78,7 @@ impl Var {
         Var::apply(Rc::new(Log), &[self])
     }
     pub fn mean(&self) -> Var {
-        return Var::from_op(
-            Tensor::fill(
-                vec![1, 1],
-                self.data().sum() / (self.data().rows() as f32 * self.data().cols() as f32),
-            ),
-            vec![self.clone()],
-            TOp::Mean,
-        );
+        Var::apply(Rc::new(Mean), &[self])
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {
@@ -99,17 +90,7 @@ impl Var {
         Var::from_op(output, children, TOp::Dyn(op))
     }
     pub fn cross_entropy(&self, target: &Var) -> Var {
-        let n = self.data().rows() as f32;
-        let sum = target
-            .data()
-            .mul_elem(&self.data().log_softmax_rows())
-            .sum();
-        let loss = -sum / n;
-        Var::from_op(
-            Tensor::fill(vec![1, 1], loss),
-            vec![self.clone(), target.clone()],
-            TOp::CrossEntropy,
-        )
+        Var::apply(Rc::new(CrossEntropy), &[self, target])
     }
     fn accumulate_grad(&self, g: &Tensor) {
         let mut d = self.0.borrow_mut();
@@ -122,28 +103,6 @@ impl Var {
         let children = self.0.borrow().children.clone();
         match op {
             TOp::Leaf => {}
-            TOp::Sum => {
-                let contribution = Tensor::fill(
-                    vec![children[0].data().rows(), children[0].data().cols()],
-                    grad.get(vec![0, 0]),
-                );
-                children[0].accumulate_grad(&contribution);
-            }
-            TOp::Mean => {
-                let n = (children[0].data().rows() * children[0].data().cols()) as f32;
-                let contribution = Tensor::fill(
-                    vec![children[0].data().rows(), children[0].data().cols()],
-                    grad.scale(1.0 / n).get(vec![0, 0]),
-                );
-                children[0].accumulate_grad(&contribution);
-            }
-            TOp::CrossEntropy => {
-                let g = grad.get(vec![0, 0]);
-                let n = children[0].data().rows() as f32;
-                let probs = children[0].data().softmax_rows();
-                let contribution = (probs.add(&children[1].data().scale(-1.0))).scale(g / n);
-                children[0].accumulate_grad(&contribution);
-            }
             TOp::Dyn(op) => {
                 let grads = {
                     let children_ref: Vec<Ref<Tensor>> =
