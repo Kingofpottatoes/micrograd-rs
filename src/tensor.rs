@@ -23,7 +23,7 @@ impl Tensor {
     pub fn reshape(self, new_shape: Vec<usize>) -> Tensor {
         assert_eq!(
             self.shape.iter().product::<usize>(),
-            new_shape.iter().product()
+            new_shape.iter().product::<usize>()
         );
         Tensor {
             data: self.data,
@@ -37,7 +37,7 @@ impl Tensor {
         }
     }
     pub fn from_vec(data: Vec<f32>, shape: Vec<usize>) -> Tensor {
-        assert_eq!(data.len(), shape.iter().product());
+        assert_eq!(data.len(), shape.iter().product::<usize>());
         Tensor { data, shape }
     }
     pub fn identity(size: usize) -> Tensor {
