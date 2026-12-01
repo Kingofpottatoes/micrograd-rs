@@ -1,4 +1,4 @@
-use crate::tensor::Tensor;
+use mg_tensor::Tensor;
 
 pub mod activation;
 pub mod elementwise;

@@ -4,7 +4,7 @@ use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AddRow, MatMul};
 use crate::ops::reduce::{Mean, Sum};
-use crate::tensor::Tensor;
+use mg_tensor::Tensor;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;

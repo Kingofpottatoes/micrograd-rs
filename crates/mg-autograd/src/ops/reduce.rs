@@ -1,4 +1,5 @@
-use crate::{ops::Op, tensor::Tensor};
+use crate::{ops::Op};
+use mg_tensor::Tensor;
 
 pub struct Sum;
 

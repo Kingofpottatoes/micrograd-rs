@@ -8,6 +8,7 @@ plotters = { version = "0.3.7", optional = true }
 rand = "0.10.4"
 serde_json = "1.0.154"
 mg-tensor = { path = "crates/mg-tensor" }
+mg-autograd = { path = "crates/mg-autograd" }
 
 [features]
 viz = ["dep:plotters"]
