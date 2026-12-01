@@ -1,3 +1,19 @@
+//! Mathematics computation of N-dim f32 Tensors.
+//! 
+//! This crate is the lowest level of the library, pure math.
+//! 
+//! # How it works
+//! 
+//! A [`Tensor`] is composed of:
+//! 
+//! - its **data**, a flat Vec<f32>, in row-major order
+//! - its **shape** to reconstruct how data is organized
+//! 
+//! No gradients here see [`mg_autograd`] for that
+//! 
+//! Many operation are still stuck in 2D only for now
+
+
 use rand::RngExt;
 
 #[derive(Debug, Clone, PartialEq)]
