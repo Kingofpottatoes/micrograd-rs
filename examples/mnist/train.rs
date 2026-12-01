@@ -1,16 +1,11 @@
-use crate::common::build_model;
-use micrograd_rs::autograd::Var;
-use micrograd_rs::visualizer::{plot_loss, plot_weights};
-use micrograd_rs::{
-    data::{
-        DataLoader,
-        mnist::{load_images, load_labels},
-    },
-    loss::cross_entropy_loss,
-    nn::Module,
-    optimizer::{Adam, Optimizer},
-};
 mod common;
+use crate::common::build_model;
+use micrograd_rs::data::{
+    DataLoader,
+    mnist::{load_images, load_labels},
+};
+use micrograd_rs::prelude::*;
+use micrograd_rs::visualizer::{plot_loss, plot_weights};
 
 fn main() {
     let start = std::time::Instant::now();

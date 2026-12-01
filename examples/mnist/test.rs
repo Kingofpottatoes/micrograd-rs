@@ -1,12 +1,9 @@
-use micrograd_rs::autograd::Var;
-use micrograd_rs::{
-    data::mnist::{load_images, load_labels},
-    nn::Module,
-};
+mod common;
+use micrograd_rs::data::mnist::{load_images, load_labels};
 
 use crate::common::build_model;
 
-mod common;
+use micrograd_rs::prelude::*;
 
 fn main() {
     let start = std::time::Instant::now();
