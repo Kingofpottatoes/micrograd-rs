@@ -1,4 +1,4 @@
-use crate::tensor::Tensor;
+use mg_tensor::Tensor;
 use rand::seq::SliceRandom;
 pub mod mnist;
 

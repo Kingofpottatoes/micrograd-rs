@@ -1,4 +1,4 @@
-use crate::tensor::Tensor;
+use mg_tensor::Tensor;
 
 pub fn load_images(path: &str) -> Tensor {
     let bytes = std::fs::read(path).expect("failed to read MNIST images file");

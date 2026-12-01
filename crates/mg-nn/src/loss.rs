@@ -1,4 +1,6 @@
-use crate::{autograd::Var, tensor::Tensor};
+use mg_tensor::Tensor;
+use mg_autograd::Var;
+
 
 pub fn mse_loss(pred: &Var, target: &Var) -> Var {
     let diff = pred.sub(target);

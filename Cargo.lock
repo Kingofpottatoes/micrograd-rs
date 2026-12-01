@@ -519,6 +519,12 @@ dependencies = [
 [[package]]
 name = "mg-nn"
 version = "0.1.0"
+dependencies = [
+ "mg-autograd",
+ "mg-tensor",
+ "rand",
+ "serde_json",
+]
 
 [[package]]
 name = "mg-tensor"
@@ -536,6 +542,7 @@ name = "micrograd-rs"
 version = "0.1.0"
 dependencies = [
  "mg-autograd",
+ "mg-nn",
  "mg-tensor",
  "plotters",
  "rand",

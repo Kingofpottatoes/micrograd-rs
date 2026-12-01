@@ -1,4 +1,5 @@
-use crate::{autograd::Var, tensor::Tensor};
+use mg_tensor::Tensor;
+use mg_autograd::Var;
 
 pub trait Optimizer {
     fn zero_grad(&self);

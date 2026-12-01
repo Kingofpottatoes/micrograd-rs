@@ -9,6 +9,7 @@ rand = "0.10.4"
 serde_json = "1.0.154"
 mg-tensor = { path = "crates/mg-tensor" }
 mg-autograd = { path = "crates/mg-autograd" }
+mg-nn = { path = "crates/mg-nn" }
 
 [features]
 viz = ["dep:plotters"]

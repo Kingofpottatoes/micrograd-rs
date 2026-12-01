@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use serde_json::Value;
 use serde_json::json;
 
-use crate::tensor::Tensor;
+use mg_tensor::Tensor;
 
 pub fn save(path: &str, tensors: &[(&str, &Tensor)]) -> Result<(), Box<dyn std::error::Error>> {
     let mut headers = Map::new();
