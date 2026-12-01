@@ -536,6 +536,10 @@ dependencies = [
 [[package]]
 name = "mg-viz"
 version = "0.1.0"
+dependencies = [
+ "mg-autograd",
+ "plotters",
+]
 
 [[package]]
 name = "micrograd-rs"
@@ -544,7 +548,7 @@ dependencies = [
  "mg-autograd",
  "mg-nn",
  "mg-tensor",
- "plotters",
+ "mg-viz",
  "rand",
  "safetensors",
  "serde_json",
