@@ -1,14 +1,199 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+use mg_autograd::Var;
+use mg_nn::Module;
+use mg_tensor::Tensor;
+use plotters::prelude::*;
+
+pub fn plot_loss(losses: &[f32], path: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let root = BitMapBackend::new(path, (800, 600)).into_drawing_area();
+    root.fill(&WHITE)?;
+
+    let min = losses.iter().cloned().fold(f32::INFINITY, f32::min);
+    let max = losses.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+
+    let mut chart = ChartBuilder::on(&root)
+        .caption("Training loss", ("sans-serif", 30))
+        .margin(10)
+        .x_label_area_size(40)
+        .y_label_area_size(60)
+        .build_cartesian_2d(0..losses.len(), (min..max).log_scale())?;
+
+    chart
+        .configure_mesh()
+        .x_desc("step")
+        .y_desc("loss")
+        .draw()?;
+
+    chart.draw_series(LineSeries::new(
+        losses.iter().enumerate().map(|(i, &l)| (i, l)),
+        &BLUE.mix(0.3),
+    ))?;
+    let means = moving_average(losses, 150);
+
+    chart.draw_series(LineSeries::new(
+        means.iter().enumerate().map(|(i, &l)| (i, l)),
+        &RED,
+    ))?;
+
+    root.present()?;
+    Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+pub fn moving_average(values: &[f32], window: usize) -> Vec<f32> {
+    assert!(window > 0, "Value error, window : 0 ");
+    let mut means = Vec::new();
+    for i in 0..values.len() {
+        let start = i.saturating_sub(window - 1);
+        let slice = &values[start..=i];
+        let mean = slice.iter().sum::<f32>() / (slice.len() as f32);
+        means.push(mean);
     }
+    means
+}
+
+pub fn make_grid(x_min: f32, x_max: f32, y_min: f32, y_max: f32, res: usize) -> Tensor {
+    let step_x = (x_max - x_min) / res as f32;
+    let step_y = (y_max - y_min) / res as f32;
+    let mut points = Vec::new();
+    for i in 0..res {
+        for j in 0..res {
+            let x = x_min + (i as f32) * step_x;
+            let y = y_min + (j as f32) * step_y;
+            points.push(x);
+            points.push(y);
+        }
+    }
+    Tensor::from_vec(points, vec![res * res, 2])
+}
+
+pub fn plot_decision_boundary(
+    model: &dyn Module,
+    points: &Tensor,
+    labels: &[usize],
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(points.cols(), 2);
+
+    let root = BitMapBackend::new(path, (800, 600)).into_drawing_area();
+    root.fill(&WHITE)?;
+
+    let x_min = points
+        .data()
+        .iter()
+        .step_by(2)
+        .cloned()
+        .fold(f32::INFINITY, f32::min)
+        - 0.5;
+    let x_max = points
+        .data()
+        .iter()
+        .step_by(2)
+        .cloned()
+        .fold(f32::NEG_INFINITY, f32::max)
+        + 0.5;
+
+    let y_min = points
+        .data()
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .cloned()
+        .fold(f32::INFINITY, f32::min)
+        - 0.5;
+    let y_max = points
+        .data()
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .cloned()
+        .fold(f32::NEG_INFINITY, f32::max)
+        + 0.5;
+
+    let res = 200;
+
+    let step_x = (x_max - x_min) / res as f32;
+    let step_y = (y_max - y_min) / res as f32;
+
+    let grid = make_grid(x_min, x_max, y_min, y_max, res);
+    let output = model.forward(&Var::new(grid));
+    let classes = output.data().argmax_rows();
+
+    let mut chart = ChartBuilder::on(&root)
+        .caption("Decision boundary", ("sans-serif", 30))
+        .margin(10)
+        .x_label_area_size(40)
+        .y_label_area_size(60)
+        .build_cartesian_2d(x_min..x_max, y_min..y_max)?;
+
+    chart.configure_mesh().x_desc("x").y_desc("y").draw()?;
+
+    chart.draw_series((0..res * res).map(|k| {
+        let i = k / res;
+        let j = k % res;
+        let corner1 = (x_min + (i as f32) * step_x, y_min + (j as f32) * step_y);
+        let corner2 = (
+            x_min + ((i + 1) as f32) * step_x,
+            y_min + ((j + 1) as f32) * step_y,
+        );
+        Rectangle::new(
+            [corner1, corner2],
+            Palette99::pick(classes[k]).mix(0.3).filled(),
+        )
+    }))?;
+
+    chart.draw_series((0..points.rows()).map(|r| {
+        Circle::new(
+            (points.get(vec![r, 0]), points.get(vec![r, 1])),
+            4,
+            Palette99::pick(labels[r]).filled(),
+        )
+    }))?;
+
+    root.present()?;
+
+    Ok(())
+}
+
+pub fn plot_weights(
+    w: &Tensor,
+    n_neurons: usize,
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let grid_rows = (n_neurons as f32).sqrt().ceil() as usize;
+    let side = (w.rows() as f32).sqrt().ceil() as usize;
+    let root = BitMapBackend::new(path, (800, 800)).into_drawing_area();
+    root.fill(&WHITE)?;
+
+    let areas = root.split_evenly((grid_rows, grid_rows));
+
+    for (j, area) in areas.iter().enumerate().take(n_neurons) {
+        let (width, _) = area.dim_in_pixel();
+        let pixel_size = width as i32 / side as i32;
+        let max_abs = (0..w.rows())
+            .map(|p| w.get(vec![p, j]).abs())
+            .fold(0.0, f32::max);
+        for r in 0..side {
+            for c in 0..side {
+                let mut color = RGBColor(255, 255, 255);
+                let value = w.get(vec![r * side + c, j]) / max_abs;
+                if value >= 0.0 {
+                    let x = (255.0 * (1.0 - value)) as u8;
+                    color = RGBColor(255, x, x);
+                } else if value < 0.0 {
+                    let x = (255.0 * (1.0 + value)) as u8;
+                    color = RGBColor(x, x, 255);
+                }
+
+                area.draw(&Rectangle::new(
+                    [
+                        (c as i32 * pixel_size, r as i32 * pixel_size),
+                        ((c as i32 + 1) * pixel_size, (r as i32 + 1) * pixel_size),
+                    ],
+                    color.filled(),
+                ))?
+            }
+        }
+    }
+
+    root.present()?;
+    Ok(())
 }
