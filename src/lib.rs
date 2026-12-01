@@ -6,5 +6,6 @@ pub mod ops;
 pub mod optimizer;
 pub mod scalar;
 pub mod tensor;
+pub mod io;
 #[cfg(feature = "viz")]
 pub mod visualizer;
