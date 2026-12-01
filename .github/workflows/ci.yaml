@@ -1,0 +1,38 @@
+# Continuous integration: runs on every push and every pull request.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Get the repository code on the runner
+      - uses: actions/checkout@v4
+
+      # 2. Install Rust (stable) with clippy and rustfmt
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      # 3. Cache ~/.cargo and target/ so we don't recompile everything each time
+      - uses: Swatinem/rust-cache@v2
+
+      # 4. System library needed by plotters (mg-viz) to render text
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
+
+      # 5. Formatting must match `cargo fmt` (fails if a file is not formatted)
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      # 6. Linter (add `-- -D warnings` once all warnings are fixed)
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features
+
+      # 7. All tests: unit, integration and doctests
+      - name: Tests 
+        run: cargo test --workspace --all-features
