@@ -1,4 +1,4 @@
-use crate::{ops::Op};
+use crate::ops::Op;
 use mg_tensor::Tensor;
 
 pub struct Tanh;

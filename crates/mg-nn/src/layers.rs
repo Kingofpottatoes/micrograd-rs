@@ -1,6 +1,6 @@
-use mg_tensor::Tensor;
-use mg_autograd::Var;
 use crate::io::safetensors;
+use mg_autograd::Var;
+use mg_tensor::Tensor;
 
 pub trait Module {
     fn forward(&self, x: &Var) -> Var;

@@ -1,5 +1,5 @@
-use mg_tensor::Tensor;
 use mg_autograd::Var;
+use mg_tensor::Tensor;
 
 pub trait Optimizer {
     fn zero_grad(&self);

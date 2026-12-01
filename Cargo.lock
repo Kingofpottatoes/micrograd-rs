@@ -538,6 +538,8 @@ name = "mg-viz"
 version = "0.1.0"
 dependencies = [
  "mg-autograd",
+ "mg-nn",
+ "mg-tensor",
  "plotters",
 ]
 

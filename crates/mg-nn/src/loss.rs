@@ -1,6 +1,5 @@
-use mg_tensor::Tensor;
 use mg_autograd::Var;
-
+use mg_tensor::Tensor;
 
 pub fn mse_loss(pred: &Var, target: &Var) -> Var {
     let diff = pred.sub(target);

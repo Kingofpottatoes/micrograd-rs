@@ -5,6 +5,6 @@ edition = "2024"
 
 [dependencies]
 plotters = "0.3.7"
+mg-tensor = { path = "../mg-tensor" }
 mg-autograd = { path = "../mg-autograd" }
-mg-autograd = { path = "../mg-autograd" }
-mg-autograd = { path = "../mg-tensor" }
+mg-nn = { path = "../mg-nn" }
