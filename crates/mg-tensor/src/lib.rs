@@ -27,8 +27,8 @@ impl Tensor {
     }
     pub fn strides(&self, dim: usize) -> usize {
         let mut next_dims_size = 1;
-        for dim_size in (dim + 1)..(self.shape.len()) {
-            next_dims_size *= self.shape[dim_size];
+        for dim_size in self.shape.iter().take(self.shape.len()).skip(dim + 1) {
+            next_dims_size *= dim_size;
         }
         next_dims_size
     }
@@ -228,8 +228,8 @@ impl Tensor {
     }
     pub fn scale(&self, v: f32) -> Tensor {
         let mut data = Vec::new();
-        for i in 0..self.data.len() {
-            data.push(self.data[i] * v);
+        for value in self.data.iter().take(self.data.len()) {
+            data.push(value * v);
         }
         Tensor {
             data,
