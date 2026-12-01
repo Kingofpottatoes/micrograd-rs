@@ -1,5 +1,4 @@
 use micrograd_rs::autograd::Var;
-use micrograd_rs::visualizer::plot_weights;
 use micrograd_rs::{
     data::mnist::{load_images, load_labels},
     nn::Module,
@@ -26,10 +25,4 @@ fn main() {
         .count();
     let accuracy = corrects as f32 / (truth.len()) as f32;
     println!("accuracy: {accuracy}");
-    plot_weights(
-        &model.parameters()[0].data(),
-        128,
-        "plot_results/weights.png",
-    )
-    .unwrap();
 }
