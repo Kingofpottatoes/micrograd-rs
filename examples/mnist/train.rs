@@ -7,10 +7,9 @@ use micrograd_rs::data::{
 use micrograd_rs::prelude::*;
 use micrograd_rs::visualizer::{plot_loss, plot_weights};
 
-
 fn main() {
     std::fs::create_dir_all("plot_results").unwrap();
-    std::fs::create_dir_all("mdoels").unwrap();
+    std::fs::create_dir_all("models").unwrap();
     let start = std::time::Instant::now();
     let train_images = load_images("data/mnist/train-images-idx3-ubyte");
     let train_labels = load_labels("data/mnist/train-labels-idx1-ubyte");
