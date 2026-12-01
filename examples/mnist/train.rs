@@ -62,4 +62,5 @@ fn main() {
         "plot_results/weights.png",
     )
     .unwrap();
+    model.save("models/mnist.safetensors").unwrap();
 }

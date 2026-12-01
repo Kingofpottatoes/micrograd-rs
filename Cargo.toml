@@ -12,12 +12,21 @@ serde_json = "1.0.154"
 viz = ["dep:plotters"]
 
 [[example]]
-name = "mnist"
+name = "three_class"
 required-features = ["viz"]
 
 [[example]]
-name = "three_class"
+name = "mnist_train"
+path = "examples/mnist/train.rs"
 required-features = ["viz"]
+
+[[example]]
+name = "mnist_test"
+path = "examples/mnist/test.rs"
+
+[[example]]
+name = "mnist_view"
+path = "examples/mnist/view.rs"
 
 [dev-dependencies]
 safetensors = "0.8.0"
