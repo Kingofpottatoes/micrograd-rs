@@ -2,6 +2,20 @@ use crate::io::safetensors;
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
+#[derive(Clone, Copy, Debug)]
+pub enum Init {
+    He,
+    Xavier,
+}
+
+impl Init {
+    fn limit(&self, n_in: usize, n_out: usize) -> f32 {
+        match self {
+            Init::He => (6.0 / n_in as f32).sqrt(),
+            Init::Xavier => (6.0 / (n_in + n_out) as f32).sqrt(),
+        }
+    }
+}
 pub trait Module {
     fn forward(&self, x: &Var) -> Var;
     fn parameters(&self) -> Vec<Var>;
@@ -52,7 +66,10 @@ pub struct Linear {
 
 impl Linear {
     pub fn new(n_inputs: usize, n_outputs: usize) -> Linear {
-        let limit = (6.0 / n_inputs as f32).sqrt();
+        Linear::with_init(n_inputs, n_outputs, Init::He)
+    }
+    pub fn with_init(n_inputs: usize, n_outputs: usize, init: Init) -> Linear {
+        let limit = init.limit(n_inputs, n_outputs);
         let w = Var::new(Tensor::rand(vec![n_inputs, n_outputs]).scale(limit));
         let b = Var::new(Tensor::fill(vec![1, n_outputs], 0.0));
         Linear { w, b }

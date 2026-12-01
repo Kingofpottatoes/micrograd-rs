@@ -28,6 +28,96 @@ fn linear_params_size_check() {
     assert_eq!(params[1].data().rows(), 1);
     assert_eq!(params[1].data().cols(), m);
 }
+
+#[test]
+fn xavier_weights_are_within_limits() {
+    let k = rand::random_range(1..10);
+    let m = rand::random_range(1..10);
+    let limit = (6.0 / (k + m) as f32).sqrt();
+    let layer = Linear::with_init(k, m, mg_nn::Init::Xavier);
+    let params = layer.parameters();
+    for value in params[0].data().data() {
+        assert!((value.abs() <= limit), "xavier is out of limit");
+    }
+}
+#[test]
+fn he_weights_are_within_limits() {
+    let k = rand::random_range(1..10);
+    let m = rand::random_range(1..10);
+    let limit = (6.0 / k as f32).sqrt();
+    let layer = Linear::with_init(k, m, mg_nn::Init::He);
+    let params = layer.parameters();
+    for value in params[0].data().data() {
+        assert!((value.abs() <= limit), "he is out of limit");
+    }
+}
+#[test]
+fn bias_is_zero() {
+    let k = rand::random_range(1..10);
+    let m = rand::random_range(1..10);
+    let layer = Linear::with_init(k, m, mg_nn::Init::He);
+    let layer2 = Linear::with_init(k, m, mg_nn::Init::Xavier);
+    let params = layer.parameters();
+    let params2 = layer2.parameters();
+    assert_eq!(params[1].data().clone(), Tensor::fill(vec![1, m], 0.0));
+    assert_eq!(params2[1].data().clone(), Tensor::fill(vec![1, m], 0.0));
+}
+
+#[test]
+fn he_weights_are_using_the_whole_limits() {
+    let limit = (6.0 / 100 as f32).sqrt();
+    let layer = Linear::with_init(100, 100, mg_nn::Init::He);
+    let params = layer.parameters();
+    let max = params[0]
+        .data()
+        .data()
+        .iter()
+        .map(|x| x.abs())
+        .fold(0.0, f32::max);
+    assert!(
+        (max - (limit * 0.7) > 0.0),
+        "He probably dosnt use the whole range of data max = {}, limit = {}",
+        max,
+        limit
+    )
+}
+#[test]
+fn xavier_weights_are_using_the_whole_limits() {
+    let limit = (6.0 / (100 + 100) as f32).sqrt();
+    let layer = Linear::with_init(100, 100, mg_nn::Init::Xavier);
+    let params = layer.parameters();
+    let max = params[0]
+        .data()
+        .data()
+        .iter()
+        .map(|x| x.abs())
+        .fold(0.0, f32::max);
+    assert!(
+        (max - (limit * 0.7) > 0.0),
+        "xavier probably dosnt use the whole range of data max = {}, limit = {}",
+        max,
+        limit
+    )
+}
+
+#[test]
+fn linear_new_use_he() {
+    let xavier_limit = (6.0 / 200 as f32).sqrt();
+    let layer = Linear::new(100, 100);
+    let params = layer.parameters();
+    let max = params[0]
+        .data()
+        .data()
+        .iter()
+        .map(|x| x.abs())
+        .fold(0.0, f32::max);
+    assert!(
+        (max > xavier_limit),
+        "new probably dosnt use He max = {}, limit = {}",
+        max,
+        xavier_limit
+    )
+}
 #[test]
 fn tanh_matches_var_op() {
     let n = rand::random_range(1..10);

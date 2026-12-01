@@ -1,6 +1,6 @@
 use micrograd_rs::autograd::Var;
 use micrograd_rs::loss::bce_loss;
-use micrograd_rs::nn::{Linear, Module, Sequential, Sigmoid, Tanh};
+use micrograd_rs::nn::{Init, Linear, Module, Sequential, Sigmoid, Tanh};
 use micrograd_rs::optimizer::{Optimizer, Sgd};
 use micrograd_rs::tensor::Tensor;
 
@@ -14,9 +14,9 @@ fn main() {
     let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
     //2 layers
     let model = Sequential::new(vec![
-        Box::new(Linear::new(2, 4)),
+        Box::new(Linear::with_init(2, 4, Init::Xavier)),
         Box::new(Tanh),
-        Box::new(Linear::new(4, 1)),
+        Box::new(Linear::with_init(4, 1, Init::Xavier)),
         Box::new(Sigmoid),
     ]);
     let mut sgd = Sgd::new(model.parameters(), lr);

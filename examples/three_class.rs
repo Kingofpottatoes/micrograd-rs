@@ -1,6 +1,6 @@
 use micrograd_rs::autograd::Var;
 use micrograd_rs::loss::cross_entropy_loss;
-use micrograd_rs::nn::{Linear, Module, Sequential, Tanh};
+use micrograd_rs::nn::{Init, Linear, Module, Sequential, Tanh};
 use micrograd_rs::optimizer::{Adam, Optimizer};
 use micrograd_rs::tensor::Tensor;
 use micrograd_rs::visualizer::plot_decision_boundary;
@@ -33,9 +33,9 @@ fn main() {
     let target = Var::new(Tensor::from_vec(target_vec, vec![3 * n_data_per_class, 3]));
     //2 layers
     let model = Sequential::new(vec![
-        Box::new(Linear::new(2, 8)),
+        Box::new(Linear::with_init(2, 8, Init::Xavier)),
         Box::new(Tanh),
-        Box::new(Linear::new(8, 3)),
+        Box::new(Linear::with_init(8, 3, Init::Xavier)),
     ]);
     let mut adam = Adam::new(model.parameters(), lr);
     //training loop
