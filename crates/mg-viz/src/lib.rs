@@ -1,26 +1,24 @@
 //! Plotting tools to visualize training and models (PNG output).
-//! 
+//!
 //! This crate is useful to plot losses,decision boundary and all what you want to do cool graph
-//! 
+//!
 //! # How to use it
-//! 
+//!
 //! you need to add :
 //! ```toml
 //! micrograd-rs = { ..., features = ["viz"] }
 //! ```
 //! or depend directly on `mg-viz`.
-//! 
+//!
 //! # Functions
 //!
 //! - [`plot_loss`]: draw loss over training step
-//! - [`plot_decision_boundary`]: draw decision boundary 
+//! - [`plot_decision_boundary`]: draw decision boundary
 //! - [`plot_weights`]: draw the weight in red if weight is positive else blue
 //! - [`make_grid`] : builds a 2D grid ...
 //! - [`moving_average`]: computes the average of the x last losses
-//! 
+//!
 //! The output path must end with `.png`. All functions return a `Result`.
-
-
 
 use mg_autograd::Var;
 use mg_nn::Module;

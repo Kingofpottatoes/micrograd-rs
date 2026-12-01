@@ -1,8 +1,4 @@
-use micrograd_rs::autograd::Var;
-use micrograd_rs::loss::bce_loss;
-use micrograd_rs::nn::{Init, Linear, Module, Sequential, Sigmoid, Tanh};
-use micrograd_rs::optimizer::{Optimizer, Sgd};
-use micrograd_rs::tensor::Tensor;
+use micrograd_rs::prelude::*;
 
 fn main() {
     let n_step = 3000;
