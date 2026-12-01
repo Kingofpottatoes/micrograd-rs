@@ -79,8 +79,8 @@ pub fn load(path: &str) -> Result<HashMap<String, Tensor>, Box<dyn std::error::E
         }
         let tensor_data_bytes = data.get(start..end).ok_or("...")?;
         let mut tensor_data = Vec::new();
-        for chunk in tensor_data_bytes.chunks_exact(4) {
-            tensor_data.push(f32::from_le_bytes(chunk.try_into()?));
+        for chunk in tensor_data_bytes.as_chunks::<4>().0 {
+            tensor_data.push(f32::from_le_bytes(*chunk));
         }
         tensors.insert(name.clone(), Tensor::from_vec(tensor_data, tensor_shape));
     }

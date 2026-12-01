@@ -65,7 +65,7 @@ fn bias_is_zero() {
 
 #[test]
 fn he_weights_are_using_the_whole_limits() {
-    let limit = (6.0 / 100 as f32).sqrt();
+    let limit = (6.0 / 100_f32).sqrt();
     let layer = Linear::with_init(100, 100, mg_nn::Init::He);
     let params = layer.parameters();
     let max = params[0]
@@ -102,7 +102,7 @@ fn xavier_weights_are_using_the_whole_limits() {
 
 #[test]
 fn linear_new_use_he() {
-    let xavier_limit = (6.0 / 200 as f32).sqrt();
+    let xavier_limit = (6.0 / 200_f32).sqrt();
     let layer = Linear::new(100, 100);
     let params = layer.parameters();
     let max = params[0]

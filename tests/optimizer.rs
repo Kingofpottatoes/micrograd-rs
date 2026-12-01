@@ -20,13 +20,10 @@ fn sgd_zero_grad_check() {
     let params_list = params.clone();
     let sgd = Sgd::new(params, 0.0);
     sgd.zero_grad();
-    for i in 0..n_param {
+    for p in params_list.iter() {
         assert_eq!(
-            *params_list[i].grad(),
-            Tensor::fill(
-                vec![params_list[i].data().rows(), params_list[i].data().cols()],
-                0.0
-            )
+            *p.grad(),
+            Tensor::fill(vec![p.data().rows(), p.data().cols()], 0.0)
         );
     }
 }
@@ -45,13 +42,10 @@ fn adam_zero_grad_check() {
     let params_list = params.clone();
     let adam = Adam::new(params, 0.0);
     adam.zero_grad();
-    for i in 0..n_param {
+    for p in params_list.iter() {
         assert_eq!(
-            *params_list[i].grad(),
-            Tensor::fill(
-                vec![params_list[i].data().rows(), params_list[i].data().cols()],
-                0.0
-            )
+            *p.grad(),
+            Tensor::fill(vec![p.data().rows(), p.data().cols()], 0.0)
         );
     }
 }

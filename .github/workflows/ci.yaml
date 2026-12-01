@@ -31,7 +31,7 @@ jobs:
 
       # 6. Linter (add `-- -D warnings` once all warnings are fixed)
       - name: Clippy
-        run: cargo clippy --workspace --all-targets --all-features
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       # 7. All tests: unit, integration and doctests
       - name: Tests 

@@ -4,14 +4,14 @@ pub mod mnist;
 
 pub fn one_hot(labels: &[usize], n_classes: usize) -> Tensor {
     let mut t = Tensor::fill(vec![labels.len(), n_classes], 0.0);
-    for i in 0..labels.len() {
+    for (i, &label) in labels.iter().enumerate() {
         assert!(
-            labels[i] < n_classes,
+            label < n_classes,
             "label {} out of range (n_classes = {})",
-            labels[i],
+            label,
             n_classes
         );
-        t.set(vec![i, labels[i]], 1.0);
+        t.set(vec![i, label], 1.0);
     }
     t
 }

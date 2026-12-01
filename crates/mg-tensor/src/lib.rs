@@ -6,10 +6,10 @@
 //!
 //! A [`Tensor`] is composed of:
 //!
-//! - its **data**, a flat Vec<f32>, in row-major order
+//! - its **data**, a flat `Vec<f32>`, in row-major order
 //! - its **shape** to reconstruct how data is organized
 //!
-//! No gradients here see [`mg_autograd`] for that
+//! No gradients here see `mg-autograd` for that
 //!
 //! Many operation are still stuck in 2D only for now
 
@@ -48,7 +48,7 @@ impl Tensor {
     pub fn fill(shape: Vec<usize>, value: f32) -> Tensor {
         Tensor {
             data: vec![value; shape.iter().product()],
-            shape: shape,
+            shape,
         }
     }
     pub fn from_vec(data: Vec<f32>, shape: Vec<usize>) -> Tensor {
@@ -78,13 +78,10 @@ impl Tensor {
     }
     pub fn flat_index(&self, indices: Vec<usize>) -> usize {
         let mut flattened_indice = 0;
-        for dim in 0..(self.shape.len()) {
-            assert!(
-                indices[dim] < self.shape[dim],
-                "index out of bound on dim : {dim}"
-            );
-            let next_dims_size = self.strides(dim);
-            flattened_indice += indices[dim] * next_dims_size;
+        assert_eq!(indices.len(), self.ndim());
+        for (dim, (&idx, &size)) in indices.iter().zip(self.shape.iter()).enumerate() {
+            assert!(idx < size, "index out of bound on dim : {dim}");
+            flattened_indice += idx * self.strides(dim);
         }
         flattened_indice
     }
@@ -158,9 +155,9 @@ impl Tensor {
     pub fn sum_rows(&self) -> Tensor {
         assert_eq!(self.ndim(), 2);
         let mut data = vec![0.0; self.cols()];
-        for i in 0..self.rows() {
-            for j in 0..self.cols() {
-                data[j] += self.data[i * self.cols() + j];
+        for row in self.data.chunks(self.cols()) {
+            for (acc, &x) in data.iter_mut().zip(row) {
+                *acc += x;
             }
         }
         Tensor {
@@ -254,7 +251,7 @@ impl Tensor {
                 sum += *x;
             }
             for x in row.iter_mut() {
-                *x = *x / sum;
+                *x /= sum;
             }
         }
 
@@ -271,12 +268,12 @@ impl Tensor {
             }
             let mut sum = 0.0;
             for x in row.iter_mut() {
-                *x = *x - max;
+                *x -= max;
                 sum += (*x).exp();
             }
             sum = sum.ln();
             for x in row.iter_mut() {
-                *x = *x - sum;
+                *x -= sum;
             }
         }
 

@@ -43,7 +43,7 @@ fn batch_keep_labels_and_corresponding_data_at_the_same_indices() {
     let indices = dataloader.shuffled_indices();
     let (x, y) = dataloader.batch(&indices);
     let max_row = y.argmax_rows();
-    for i in 0..indices.len() {
-        assert_eq!(x.get(vec![i, 0]), max_row[i] as f32)
+    for (i, &label) in max_row.iter().enumerate() {
+        assert_eq!(x.get(vec![i, 0]), label as f32)
     }
 }

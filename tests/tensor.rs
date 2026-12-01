@@ -968,9 +968,9 @@ fn select_rows_value_check() {
     let t = Tensor::rand(vec![rows, cols]);
     let indices: Vec<usize> = (0..k).map(|_| rand::random_range(0..rows)).collect();
     let r = t.select_rows(&indices);
-    for i in 0..k {
+    for (i, &row) in indices.iter().enumerate() {
         for j in 0..cols {
-            assert_eq!(r.get(vec![i, j]), t.get(vec![indices[i], j]));
+            assert_eq!(r.get(vec![i, j]), t.get(vec![row, j]));
         }
     }
 }
