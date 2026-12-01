@@ -1,43 +1,124 @@
 # micrograd-rs
-
-My own small library for AI written from scratch in rust
-
-I wanted to do some project including AI, and learned many thing about the subject, wich made me want to learn more and experiment, so i created this to play around
-
+ 
+![CI](https://github.com/Kingofpottatoes/micrograd-rs/actions/workflows/ci.yaml/badge.svg)
+ 
+![Decision boundary on 3 classes](showcase/boundary_decision_three_class.png)
+ 
+My own small AI library, written from scratch in Rust.
+ 
+I wanted to build some projects involving AI, and I learned many things about the subject, which made me want to learn more and experiment, so I created this to play around.
+ 
 ## Features
-
-- **Tensor**: 2D matrices with matmul, transpose, element-wise operations,
-  broadcasting of a bias row, reductions. No dependency on autograd.
+ 
+- **Tensor**: N-D (`f32`, row-major)
 - **Var**: reverse-mode automatic differentiation on tensors.
-  Operations: 
-    - matmul
-    - add
-    - sub
-    - mul_elem
-    - scale
-    - add_row
-    - tanh
-    - sigmoid
-    - relu
-    - log
-    - sum
-    - mean
-- **Loss**: 
-    - mean squared error (`mse_loss`)
-    - other are comming
-- **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different architechture.
-
-## Examples:
-
-All example are in example/ maybe i will put link of project i made using this lib later
-
+  You can implement your own custom operations.
+- **Layers**: Linear, ReLU, Tanh, Sigmoid, Sequential
+- **Optimizers**: SGD, Adam
+- **Losses**: MSE, BCE, cross-entropy
+- **Save/Load**: save/load models to/from the safetensors format
+- **Data**: `DataLoader` (batching), `one_hot`
+- **Plots**: loss curve, decision boundary and weights
+- **Tests**: a lot of tests, which I *maybe* regret writing so many of
+- **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different architectures.
+## Cool stats
+ 
+- 97% accuracy on MNIST with an MLP 784 → 128 → 10, 3 epochs, from scratch
+![Loss curve](showcase/losses_mnst.png)
+![Weights](showcase/weights.png)
+ 
+## How to use it
+ 
+Add this to your `Cargo.toml`:
+ 
+```toml
+micrograd-rs = { git = "https://github.com/Kingofpottatoes/micrograd-rs" }
+```
+ 
+with `features = ["viz"]` as an option.
+ 
+## Examples
+ 
+```rust
+use micrograd_rs::prelude::*;
+ 
+fn main() {
+    let n_step = 3000;
+    let lr = 2.0;
+    //training set
+    let xor_vec = vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+    let target_vec = vec![0.0, 1.0, 1.0, 0.0];
+    let xor = Var::new(Tensor::from_vec(xor_vec, vec![4, 2]));
+    let target = Var::new(Tensor::from_vec(target_vec, vec![4, 1]));
+    //2 layers
+    let model = Sequential::new(vec![
+        Box::new(Linear::with_init(2, 4, Init::Xavier)),
+        Box::new(Tanh),
+        Box::new(Linear::with_init(4, 1, Init::Xavier)),
+        Box::new(Sigmoid),
+    ]);
+    let mut sgd = Sgd::new(model.parameters(), lr);
+    //training loop
+    for i in 0..n_step {
+        let output = model.forward(&xor);
+        let loss = bce_loss(&output, &target);
+        //reset grad
+        sgd.zero_grad();
+        //backward
+        loss.backward();
+        sgd.step();
+        if i % 300 == 0 {
+            println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
+        }
+    }
+    let output = model.forward(&xor);
+    let loss = bce_loss(&output, &target);
+    println!("loss:{}", loss.data().get(vec![0, 0]));
+    for i in 0..4 {
+        println!("{}", output.data().get(vec![i, 0]))
+    }
+}
+```
+ 
+All examples are in `examples/`. Maybe I will add links to other projects I made using this library later.
+ 
+To run them:
+ 
+```bash
+cargo run --release --example xor
+cargo run --release --example three_class --features viz
+cargo run --release --example mnist_train --features viz
+cargo run --release --example mnist_test
+```
+ 
+The MNIST examples need the data in `data/mnist`.
+Download these files from https://ossci-datasets.s3.amazonaws.com/mnist/:
+ 
+- `train-images-idx3-ubyte.gz`
+- `train-labels-idx1-ubyte.gz`
+- `t10k-images-idx3-ubyte.gz`
+- `t10k-labels-idx1-ubyte.gz`
+Then run `gunzip data/mnist/*.gz`.
+ 
+You need to run `mnist_train` before `mnist_test`, otherwise there is no model to load.
+ 
+## Organisation
+ 
+| Module | Crate | Contents |
+|---|---|---|
+| `tensor` | `mg-tensor` | N-dimensional `f32` tensors |
+| `autograd`, `ops` | `mg-autograd` | `Var`, the `Op` trait, gradients |
+| `nn`, `loss`, `optimizer`, `data`, `io` | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
+| `visualizer` | `mg-viz` | plots (feature `viz`) |
+ 
 ## Tests
-
-Imade a big bunch of test, so it would be easier to debug, suprinsigly, i quite enjoyed making the test for all methematical function, property check especially.
-
-## GOALS:
-
-The main goal of this library is to have all kind of people to use it, to be as free and useable as possible.
-
-also since i will probably be the only one using it, its mean to be upgraded along my need and idea, but if anyone want to contribute, your welcome !
-
+ 
+I wrote a big bunch of tests so that it would be easier to debug. Surprisingly, I quite enjoyed writing the tests for all the mathematical functions, especially the property checks.
+ 
+## Goals
+ 
+The main goal of this library is for all kinds of people to use it, and to be as free and usable as possible.
+The only condition is that your project must also be open source, as the license requires.
+ 
+Also, since I will probably be the only one using it, it's meant to be upgraded along with my needs and ideas, but if anyone wants to contribute, you're welcome!
+ 
