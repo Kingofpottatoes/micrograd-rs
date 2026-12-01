@@ -6,6 +6,6 @@ pub mod nn;
 pub mod ops;
 pub mod optimizer;
 pub mod scalar;
-pub mod tensor;
+pub use mg_tensor as tensor;
 #[cfg(feature = "viz")]
 pub mod visualizer;
