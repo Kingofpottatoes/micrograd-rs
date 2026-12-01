@@ -511,14 +511,14 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mg-autograd"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "mg-tensor",
 ]
 
 [[package]]
 name = "mg-nn"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "mg-autograd",
  "mg-tensor",
@@ -528,14 +528,14 @@ dependencies = [
 
 [[package]]
 name = "mg-tensor"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "rand",
 ]
 
 [[package]]
 name = "mg-viz"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "mg-autograd",
  "mg-nn",
@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "micrograd-rs"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "mg-autograd",
  "mg-nn",
