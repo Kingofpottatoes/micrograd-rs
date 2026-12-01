@@ -1,3 +1,4 @@
+use crate::common::build_model;
 use micrograd_rs::autograd::Var;
 use micrograd_rs::visualizer::{plot_loss, plot_weights};
 use micrograd_rs::{
@@ -6,9 +7,10 @@ use micrograd_rs::{
         mnist::{load_images, load_labels},
     },
     loss::cross_entropy_loss,
-    nn::{Linear, Module, Relu, Sequential},
+    nn::Module,
     optimizer::{Adam, Optimizer},
 };
+mod common;
 
 fn main() {
     let start = std::time::Instant::now();
@@ -19,11 +21,7 @@ fn main() {
     let dataloader = DataLoader::new(train_images, train_labels, 10, 64);
     let n_epochs: i32 = 3; //how many time model see all the data
     let mut losses = Vec::new();
-    let model = Sequential::new(vec![
-        Box::new(Linear::new(784, 128)),
-        Box::new(Relu),
-        Box::new(Linear::new(128, 10)),
-    ]);
+    let model = build_model();
     let lr = 0.001;
     let mut adam = Adam::new(model.parameters(), lr);
     for epoch in 0..n_epochs {
