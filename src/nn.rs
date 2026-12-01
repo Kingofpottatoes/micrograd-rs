@@ -1,4 +1,4 @@
-use crate::{autograd::Var, tensor::Tensor, io::safetensors};
+use crate::{autograd::Var, io::safetensors, tensor::Tensor};
 
 pub trait Module {
     fn forward(&self, x: &Var) -> Var;
@@ -6,26 +6,38 @@ pub trait Module {
     fn named_parameters(&self) -> Vec<(String, Var)> {
         Vec::new()
     }
-    fn save(&self, path: &str) -> Result<(), Box<dyn std::error::Error>>{
-        let params=self.named_parameters();
-        let mut datas=Vec::new();
-        for (_name,weights) in params.iter(){
+    fn save(&self, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let params = self.named_parameters();
+        let mut datas = Vec::new();
+        for (_name, weights) in params.iter() {
             datas.push(weights.data());
         }
-        let entries: Vec<(&str, &Tensor)>=params.iter().zip(datas.iter()).map(|((name, _), r)| (name.as_str(),&**r)).collect();
-        safetensors::save(path,&entries)
+        let entries: Vec<(&str, &Tensor)> = params
+            .iter()
+            .zip(datas.iter())
+            .map(|((name, _), r)| (name.as_str(), &**r))
+            .collect();
+        safetensors::save(path, &entries)
     }
-    fn load(&self, path: &str) -> Result<(), Box<dyn std::error::Error>>{
-        let mut tensors= safetensors::load(path)?;
-        for (name,param) in self.named_parameters(){
-            let t=tensors.remove(&name).ok_or(format!("missing parameter {}", name))?;
-            if t.shape()!=param.data().shape(){
-                return Err(format!("mismatching shape : {} : {:?},{:?}",name,t.shape(),param.data().shape()).into());
+    fn load(&self, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let mut tensors = safetensors::load(path)?;
+        for (name, param) in self.named_parameters() {
+            let t = tensors
+                .remove(&name)
+                .ok_or(format!("missing parameter {}", name))?;
+            if t.shape() != param.data().shape() {
+                return Err(format!(
+                    "mismatching shape : {} : {:?},{:?}",
+                    name,
+                    t.shape(),
+                    param.data().shape()
+                )
+                .into());
             }
             param.set_data(t);
         }
-        if !tensors.is_empty(){
-            return  Err("unable to read those tensors".into())
+        if !tensors.is_empty() {
+            return Err("unable to read those tensors".into());
         }
         Ok(())
     }

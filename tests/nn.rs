@@ -153,3 +153,41 @@ fn named_parameters_of_sequential_are_good_to_save_as_dot_safetensor_format() {
     assert_eq!(names, vec!["0.weight", "0.bias", "2.weight", "2.bias"]);
     assert_eq!(params[0].1.data().shape(), [4, 3]);
 }
+
+#[test]
+fn save_then_load_give_the_same_outputs() {
+    let a = Sequential::new(vec![
+        Box::new(Linear::new(4, 3)),
+        Box::new(Relu),
+        Box::new(Linear::new(3, 2)),
+    ]);
+    let path = std::env::temp_dir().join("a.safetensors");
+    let path = path.to_str().unwrap();
+    a.save(path).unwrap();
+    let b = Sequential::new(vec![
+        Box::new(Linear::new(4, 3)),
+        Box::new(Relu),
+        Box::new(Linear::new(3, 2)),
+    ]);
+    b.load(path).unwrap();
+    let x = Var::new(Tensor::rand(vec![5, 4]));
+    assert_eq!(*a.forward(&x).data(), *b.forward(&x).data())
+}
+
+#[test]
+fn load_in_a_different_architecture_fail() {
+    let a = Sequential::new(vec![
+        Box::new(Linear::new(4, 5)),
+        Box::new(Relu),
+        Box::new(Linear::new(5, 2)),
+    ]);
+    let path = std::env::temp_dir().join("b.safetensors");
+    let path = path.to_str().unwrap();
+    a.save(path).unwrap();
+    let b = Sequential::new(vec![
+        Box::new(Linear::new(4, 3)),
+        Box::new(Relu),
+        Box::new(Linear::new(3, 2)),
+    ]);
+    assert!(b.load(path).is_err());
+}

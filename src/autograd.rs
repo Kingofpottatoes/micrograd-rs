@@ -126,9 +126,15 @@ impl Var {
         let mut d = self.0.borrow_mut();
         d.data = d.data.add(&delta.scale(-1.0));
     }
-    pub fn set_data(&self, data: Tensor){
+    pub fn set_data(&self, data: Tensor) {
         let mut d = self.0.borrow_mut();
-        assert_eq!(d.data.shape(),data.shape(),"set_data: shape mismatch {:?} vs {:?}",d.data.shape(),data.shape());
+        assert_eq!(
+            d.data.shape(),
+            data.shape(),
+            "set_data: shape mismatch {:?} vs {:?}",
+            d.data.shape(),
+            data.shape()
+        );
         d.data = data;
     }
 }
