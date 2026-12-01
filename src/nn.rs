@@ -3,6 +3,9 @@ use crate::{autograd::Var, tensor::Tensor};
 pub trait Module {
     fn forward(&self, x: &Var) -> Var;
     fn parameters(&self) -> Vec<Var>;
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        Vec::new()
+    }
 }
 
 pub struct Linear {
@@ -25,6 +28,12 @@ impl Module for Linear {
     }
     fn parameters(&self) -> Vec<Var> {
         vec![self.w.clone(), self.b.clone()]
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        vec![
+            ("weight".to_string(), self.w.clone()),
+            ("bias".to_string(), self.b.clone()),
+        ]
     }
 }
 
@@ -78,6 +87,15 @@ impl Module for Sequential {
         let mut params = Vec::new();
         for layer in self.layers.iter() {
             params.extend(layer.parameters());
+        }
+        params
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut params = Vec::new();
+        for (i, layer) in self.layers.iter().enumerate() {
+            for (name, param) in layer.named_parameters() {
+                params.push((format!("{}.{}", i, name), param));
+            }
         }
         params
     }

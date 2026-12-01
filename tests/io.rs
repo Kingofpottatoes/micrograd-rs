@@ -1,5 +1,4 @@
 ///This file is AI generated i was to lazy to do it myself for now, i will come back later to redo it cleanly
-
 use micrograd_rs::io::safetensors::save;
 use micrograd_rs::tensor::Tensor;
 use safetensors::{Dtype, SafeTensors};
@@ -7,7 +6,11 @@ use safetensors::{Dtype, SafeTensors};
 /// Build a unique path in the system temp dir (tests run in parallel).
 fn temp_path(name: &str) -> String {
     std::env::temp_dir()
-        .join(format!("micrograd_{}_{}.safetensors", name, std::process::id()))
+        .join(format!(
+            "micrograd_{}_{}.safetensors",
+            name,
+            std::process::id()
+        ))
         .to_str()
         .unwrap()
         .to_string()
@@ -108,12 +111,7 @@ fn load_file_written_by_official_crate() {
     let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
     let view = safetensors::tensor::TensorView::new(Dtype::F32, vec![2, 3], &bytes).unwrap();
     let path = temp_path("from_official");
-    safetensors::serialize_to_file(
-        [("x", view)],
-        None,
-        std::path::Path::new(&path),
-    )
-    .unwrap();
+    safetensors::serialize_to_file([("x", view)], None, std::path::Path::new(&path)).unwrap();
 
     let loaded = load(&path).unwrap();
     assert_eq!(loaded["x"], Tensor::from_vec(values, vec![2, 3]));

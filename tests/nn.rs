@@ -140,3 +140,16 @@ fn sequential_learns_xor() {
         println!("{}", output.data().get(vec![i, 0]))
     }
 }
+
+#[test]
+fn named_parameters_of_sequential_are_good_to_save_as_dot_safetensor_format() {
+    let model = Sequential::new(vec![
+        Box::new(Linear::new(4, 3)),
+        Box::new(Relu),
+        Box::new(Linear::new(3, 2)),
+    ]);
+    let params = model.named_parameters();
+    let names = params.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>();
+    assert_eq!(names, vec!["0.weight", "0.bias", "2.weight", "2.bias"]);
+    assert_eq!(params[0].1.data().shape(), [4, 3]);
+}
