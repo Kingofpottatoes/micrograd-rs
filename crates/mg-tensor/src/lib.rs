@@ -141,6 +141,49 @@ impl Tensor {
         shape.reverse();
         shape
     }
+    pub fn broadcast_strides(shape: &[usize], output_shape: &[usize]) -> Vec<usize> {
+        let mut strides = Vec::new();
+        let offset = output_shape.len() - shape.len();
+        for d in 0..output_shape.len() {
+            if d < offset || shape[d - offset] == 1 {
+                strides.push(0);
+            } else {
+                strides.push(shape[d - offset + 1..].iter().product::<usize>());
+            }
+        }
+        strides
+    }
+    pub fn zip_broadcast(&self, other: &Tensor, f: impl Fn(f32, f32) -> f32) -> Tensor {
+        let output_shape = Tensor::broadcast_shape(&self.shape, &other.shape);
+        let n = output_shape.iter().product::<usize>();
+        let mut data = Vec::with_capacity(n);
+        if self.shape == other.shape {
+            for value in self.data.iter().zip(&other.data).map(|(&x, &y)| f(x, y)) {
+                data.push(value);
+            }
+            return Tensor {
+                data,
+                shape: output_shape,
+            };
+        }
+        let strides_a = Tensor::broadcast_strides(&self.shape, &output_shape);
+        let strides_b = Tensor::broadcast_strides(&other.shape, &output_shape);
+        let normal_strides = Tensor::broadcast_strides(&output_shape, &output_shape);
+        for k in 0..n {
+            let mut ia = 0;
+            let mut ib = 0;
+            for d in 0..output_shape.len() {
+                let coord = (k / normal_strides[d]) % output_shape[d];
+                ia += coord * strides_a[d];
+                ib += coord * strides_b[d];
+            }
+            data.push(f(self.data[ia], other.data[ib]));
+        }
+        Tensor {
+            data,
+            shape: output_shape,
+        }
+    }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.ndim(), 2, "matmul: {:?} isnt 2D", self.shape);
         assert_eq!(other.ndim(), 2, "matmul: {:?} isnt 2D", other.shape);
@@ -244,34 +287,10 @@ impl Tensor {
         }
     }
     pub fn add(&self, other: &Tensor) -> Tensor {
-        assert_eq!(
-            self.shape, other.shape,
-            "add: shape mismatch {:?} vs {:?}",
-            self.shape, other.shape
-        );
-        let mut data = Vec::new();
-        for i in 0..self.data.len() {
-            data.push(self.data[i] + other.data[i]);
-        }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        self.zip_broadcast(other, |x, y| x + y)
     }
     pub fn sub(&self, other: &Tensor) -> Tensor {
-        assert_eq!(
-            self.shape, other.shape,
-            "sub: shape mismatch {:?} vs {:?}",
-            self.shape, other.shape
-        );
-        let mut data = Vec::new();
-        for i in 0..self.data.len() {
-            data.push(self.data[i] - other.data[i]);
-        }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        self.zip_broadcast(other, |x, y| x - y)
     }
     pub fn sum(&self) -> f32 {
         let mut sum = 0.0;
@@ -281,34 +300,10 @@ impl Tensor {
         sum
     }
     pub fn mul_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(
-            self.shape, other.shape,
-            "mul_elem: shape mismatch {:?} vs {:?}",
-            self.shape, other.shape
-        );
-        let mut data = Vec::new();
-        for i in 0..self.data.len() {
-            data.push(self.data[i] * other.data[i]);
-        }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        self.zip_broadcast(other, |x, y| x * y)
     }
     pub fn div_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(
-            self.shape, other.shape,
-            "div_elem: shape mismatch {:?} vs {:?}",
-            self.shape, other.shape
-        );
-        let mut data = Vec::new();
-        for i in 0..self.data.len() {
-            data.push(self.data[i] / other.data[i]);
-        }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        self.zip_broadcast(other, |x, y| x / y)
     }
     pub fn scale(&self, v: f32) -> Tensor {
         let mut data = Vec::new();

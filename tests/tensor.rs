@@ -425,6 +425,121 @@ fn broadcast_shape_cases() {
 fn broadcast_shape_incompatible_panics() {
     Tensor::broadcast_shape(&[2, 3], &[2]);
 }
+
+#[test]
+fn broadcast_strides_cases() {
+    // (shape, out_shape, expected)
+    let cases: [(&[usize], &[usize], &[usize]); 5] = [
+        (&[2, 3], &[2, 3], &[3, 1]),
+        (&[1, 3], &[2, 3], &[0, 1]),
+        (&[2, 1], &[2, 3], &[1, 0]),
+        (&[3], &[4, 2, 3], &[0, 0, 1]),
+        (&[2, 1, 4], &[3, 2, 5, 4], &[0, 4, 0, 1]),
+    ];
+    for (a, b, expected) in cases {
+        assert_eq!(
+            Tensor::broadcast_strides(a, b),
+            expected,
+            "a={:?} b={:?}",
+            a,
+            b
+        );
+    }
+}
+
+// (a, a_shape, b, b_shape, expected, expected_shape)
+type BroadcastCase = (
+    &'static [f32],
+    &'static [usize],
+    &'static [f32],
+    &'static [usize],
+    &'static [f32],
+    &'static [usize],
+);
+
+#[test]
+fn broadcast_add_cases() {
+    let cases: [BroadcastCase; 5] = [
+        (
+            &[10.0, 20.0, 30.0, 40.0, 50.0, 60.0],
+            &[2, 3],
+            &[1.0, 2.0, 3.0],
+            &[1, 3],
+            &[11.0, 22.0, 33.0, 41.0, 52.0, 63.0],
+            &[2, 3],
+        ),
+        (
+            &[10.0, 20.0],
+            &[2, 1],
+            &[1.0, 2.0, 3.0],
+            &[1, 3],
+            &[11.0, 12.0, 13.0, 21.0, 22.0, 23.0],
+            &[2, 3],
+        ),
+        (
+            &[10.0, 20.0, 30.0, 40.0, 50.0, 60.0],
+            &[2, 3],
+            &[1.0, 2.0, 3.0],
+            &[3],
+            &[11.0, 22.0, 33.0, 41.0, 52.0, 63.0],
+            &[2, 3],
+        ),
+        (
+            &[1.0, 2.0, 3.0],
+            &[3],
+            &[10.0, 20.0, 30.0, 40.0, 50.0, 60.0],
+            &[2, 3],
+            &[11.0, 22.0, 33.0, 41.0, 52.0, 63.0],
+            &[2, 3],
+        ),
+        (
+            &[0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0],
+            &[2, 2, 2],
+            &[10.0, 20.0],
+            &[2],
+            &[10.0, 20.0, 11.0, 21.0, 12.0, 22.0, 13.0, 23.0],
+            &[2, 2, 2],
+        ),
+    ];
+    for (a, a_shape, b, b_shape, expected, expected_shape) in cases {
+        let ta = Tensor::from_vec(a.to_vec(), a_shape);
+        let tb = Tensor::from_vec(b.to_vec(), b_shape);
+        let result = ta.add(&tb);
+        let expected = Tensor::from_vec(expected.to_vec(), expected_shape);
+        assert_eq!(
+            result, expected,
+            "a_shape={:?} b_shape={:?}",
+            a_shape, b_shape
+        );
+    }
+}
+
+#[test]
+fn broadcast_ops_use_the_right_function() {
+    // [2, 1] op [1, 2] -> [2, 2], checks sub / mul_elem / div_elem go through f correctly
+    let a = Tensor::from_vec(vec![6.0, 8.0], [2, 1]);
+    let b = Tensor::from_vec(vec![2.0, 4.0], [1, 2]);
+    assert_eq!(
+        a.sub(&b),
+        Tensor::from_vec(vec![4.0, 2.0, 6.0, 4.0], [2, 2])
+    );
+    assert_eq!(
+        a.mul_elem(&b),
+        Tensor::from_vec(vec![12.0, 24.0, 16.0, 32.0], [2, 2])
+    );
+    assert_eq!(
+        a.div_elem(&b),
+        Tensor::from_vec(vec![3.0, 1.5, 4.0, 2.0], [2, 2])
+    );
+}
+
+#[test]
+#[should_panic(expected = "broadcast")]
+fn broadcast_incompatible_panics() {
+    let a = Tensor::fill([2, 3], 1.0);
+    let b = Tensor::fill([2], 1.0);
+    let _r = a.add(&b);
+}
 //add
 #[test]
 fn add_size_check() {
@@ -452,15 +567,15 @@ fn add_values_check() {
 #[test]
 #[should_panic]
 fn add_different_size() {
-    let rows0 = rand::random_range(1..10);
-    let cols0 = rand::random_range(1..10);
-    let mut rows1 = rand::random_range(1..10);
-    let mut cols1 = rand::random_range(1..10);
+    let rows0 = rand::random_range(2..10);
+    let cols0 = rand::random_range(2..10);
+    let mut rows1 = rand::random_range(2..10);
+    let mut cols1 = rand::random_range(2..10);
     while rows0 == rows1 {
-        rows1 = rand::random_range(1..10);
+        rows1 = rand::random_range(2..10);
     }
     while cols0 == cols1 {
-        cols1 = rand::random_range(1..10);
+        cols1 = rand::random_range(2..10);
     }
     let t0 = Tensor::rand(vec![rows0, cols0]);
     let t1 = Tensor::rand(vec![rows1, cols1]);
@@ -532,15 +647,15 @@ fn mul_elem_values_check() {
 #[test]
 #[should_panic]
 fn mul_elem_different_size() {
-    let rows0 = rand::random_range(1..10);
-    let cols0 = rand::random_range(1..10);
-    let mut rows1 = rand::random_range(1..10);
-    let mut cols1 = rand::random_range(1..10);
+    let rows0 = rand::random_range(2..10);
+    let cols0 = rand::random_range(2..10);
+    let mut rows1 = rand::random_range(2..10);
+    let mut cols1 = rand::random_range(2..10);
     while rows0 == rows1 {
-        rows1 = rand::random_range(1..10);
+        rows1 = rand::random_range(2..10);
     }
     while cols0 == cols1 {
-        cols1 = rand::random_range(1..10);
+        cols1 = rand::random_range(2..10);
     }
     let t0 = Tensor::rand(vec![rows0, cols0]);
     let t1 = Tensor::rand(vec![rows1, cols1]);
@@ -624,15 +739,15 @@ fn div_elem_values_check() {
 #[test]
 #[should_panic]
 fn div_elem_different_size() {
-    let rows0 = rand::random_range(1..10);
-    let cols0 = rand::random_range(1..10);
-    let mut rows1 = rand::random_range(1..10);
-    let mut cols1 = rand::random_range(1..10);
+    let rows0 = rand::random_range(2..10);
+    let cols0 = rand::random_range(2..10);
+    let mut rows1 = rand::random_range(2..10);
+    let mut cols1 = rand::random_range(2..10);
     while rows0 == rows1 {
-        rows1 = rand::random_range(1..10);
+        rows1 = rand::random_range(2..10);
     }
     while cols0 == cols1 {
-        cols1 = rand::random_range(1..10);
+        cols1 = rand::random_range(2..10);
     }
     let t0 = Tensor::rand(vec![rows0, cols0]);
     let t1 = Tensor::rand(vec![rows1, cols1]);
