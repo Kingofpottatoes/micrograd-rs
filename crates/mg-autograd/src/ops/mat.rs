@@ -25,6 +25,6 @@ impl Op for AddRow {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 2);
-        vec![grad_out.clone(), grad_out.sum_rows()]
+        vec![grad_out.clone(), grad_out.sum_axis(0)]
     }
 }
