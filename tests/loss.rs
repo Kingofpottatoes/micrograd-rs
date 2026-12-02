@@ -117,9 +117,17 @@ fn cross_entropy_units_test() {
     let target = Var::new(random_one_hot(rows, 3));
     let loss = cross_entropy_loss(&pred, &target);
     assert!(
-        (loss.data().get(vec![0, 0]) - 1e-5).abs() < 3.0_f32.ln(),
+        (loss.data().get([0, 0]) - 3.0_f32.ln()).abs() < 1e-5,
         "loss: {}",
-        loss.data().get(vec![0, 0])
+        loss.data().get([0, 0])
+    );
+    let pred = Var::new(Tensor::fill([2, 3, 4], 0.0));
+    let target = Var::new(random_one_hot(6, 4).reshape([2, 3, 4]));
+    let loss = cross_entropy_loss(&pred, &target);
+    assert!(
+        (loss.data().get([0, 0]) - 4.0_f32.ln()).abs() < 1e-5,
+        "loss: {}",
+        loss.data().get([0, 0])
     );
 }
 
@@ -137,4 +145,8 @@ fn cross_entropy_loss_grad() {
         rows,
         cols
     );
+    let t = Tensor::rand([2, 3, 4]);
+    let target = Var::new(random_one_hot(6, 4).reshape([2, 3, 4]));
+    let error = check_grad(|p| cross_entropy_loss(p, &target), &t);
+    assert!(error < 1e-2, "max error: {} shape={:?}", error, t.shape());
 }
