@@ -241,14 +241,13 @@ pub fn plot_image_grid(
                 let color = match colormap {
                     ColorMap::Diverging => {
                         let t = if max_abs == 0.0 { 0.0 } else { v / max_abs };
-                        let color = if t >= 0.0 {
+                        if t >= 0.0 {
                             let x = (255.0 * (1.0 - t)) as u8;
                             RGBColor(255, x, x)
                         } else {
                             let x = (255.0 * (1.0 + t)) as u8;
                             RGBColor(x, x, 255)
-                        };
-                        color
+                        }
                     }
                     ColorMap::Gray => {
                         let t = if max == min {
