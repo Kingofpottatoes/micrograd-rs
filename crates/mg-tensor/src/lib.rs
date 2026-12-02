@@ -127,6 +127,20 @@ impl Tensor {
         assert!(self.ndim() >= 2, "cols: is 2d helpers {:?}", self.shape);
         self.shape[1]
     }
+    pub fn broadcast_shape(a: &[usize], b: &[usize]) -> Vec<usize> {
+        let mut shape = Vec::new();
+        for i in 0..a.len().max(b.len()) {
+            let size_a = if i < a.len() { a[a.len() - 1 - i] } else { 1 };
+            let size_b = if i < b.len() { b[b.len() - 1 - i] } else { 1 };
+            if size_a != size_b && size_a != 1 && size_b != 1 {
+                panic!("broadcast: shapes {:?} and {:?} are incompatible", a, b);
+            } else {
+                shape.push(size_a.max(size_b));
+            }
+        }
+        shape.reverse();
+        shape
+    }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.ndim(), 2, "matmul: {:?} isnt 2D", self.shape);
         assert_eq!(other.ndim(), 2, "matmul: {:?} isnt 2D", other.shape);
