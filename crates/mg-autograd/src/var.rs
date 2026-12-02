@@ -3,7 +3,7 @@ use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AddRow, MatMul};
-use crate::ops::reduce::{Mean, Sum};
+use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
@@ -73,6 +73,13 @@ impl Var {
     }
     pub fn mean(&self) -> Var {
         Var::apply(Rc::new(Mean), &[self])
+    }
+    pub fn sum_axis(&self, axis: usize) -> Var {
+        Var::apply(Rc::new(SumAxis { axis }), &[self])
+    }
+    pub fn mean_axis(&self, axis: usize) -> Var {
+        let size = self.data().shape()[axis];
+        self.sum_axis(axis).scale(1.0 / size as f32)
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {

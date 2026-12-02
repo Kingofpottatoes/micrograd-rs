@@ -815,24 +815,22 @@ fn sum_rows_hand_computed_values() {
 }
 #[test]
 #[should_panic(expected = "sum_axis")]
-fn sum_axis_axis_out_of_bounds_should_panic(){
+fn sum_axis_axis_out_of_bounds_should_panic() {
     let ndim = rand::random_range(1..5);
     let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
     let t = Tensor::rand(shape);
-    let axis = rand::random_range(ndim..ndim+67);//i know, im funny ...
-    let _sum=t.sum_axis(axis);//should panic
+    let axis = rand::random_range(ndim..ndim + 67); //i know, im funny ...
+    let _sum = t.sum_axis(axis); //should panic
 }
 #[test]
-fn sum_axis_sum_should_be_sum(){
+fn sum_axis_sum_should_be_sum() {
     let ndim = rand::random_range(1..5);
     let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
     let t = Tensor::rand(shape);
     let axis = rand::random_range(0..ndim);
-    let sum=t.sum_axis(axis).sum();
+    let sum = t.sum_axis(axis).sum();
     assert!((sum - t.sum()).abs() < 1e-4, "{} vs {}", sum, t.sum());
-
 }
-
 
 //---------------
 //----ADD-ROW----

@@ -33,3 +33,28 @@ impl Op for Mean {
         vec![contribution]
     }
 }
+
+pub struct SumAxis {
+    pub axis: usize,
+}
+impl Op for SumAxis {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert_eq!(inputs.len(), 1);
+        inputs[0].sum_axis(self.axis)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        let outer = inputs[0].shape()[0..self.axis].iter().product::<usize>();
+        let size = inputs[0].shape()[self.axis];
+        let inner = inputs[0].shape()[self.axis + 1..].iter().product::<usize>();
+        let mut grad = vec![0.0; inputs[0].data().len()];
+        for o in 0..outer {
+            for i in 0..inner {
+                for k in 0..size {
+                    grad[(o * size + k) * inner + i] = grad_out.data()[o * inner + i]
+                }
+            }
+        }
+        vec![Tensor::from_vec(grad, inputs[0].shape())]
+    }
+}

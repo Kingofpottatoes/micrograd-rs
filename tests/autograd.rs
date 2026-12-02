@@ -232,6 +232,37 @@ fn mean_grad() {
 }
 
 #[test]
+fn sum_axis_grad() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let axis = rand::random_range(0..ndim);
+    let mut out_shape: Vec<usize> = shape.clone();
+    out_shape[axis] = 1;
+    let w = Var::new(Tensor::rand(out_shape));
+    let error = check_grad(|p| p.sum_axis(axis).mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2, "max error: {} shape={:?}", error, shape,);
+}
+
+#[test]
+fn mean_axis_grad() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let axis = rand::random_range(0..ndim);
+    let mut out_shape: Vec<usize> = shape.clone();
+    out_shape[axis] = 1;
+    let w = Var::new(Tensor::rand(out_shape));
+    let error = check_grad(|p| p.mean_axis(axis).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "max error: {} shape={:?}, axis={}",
+        error,
+        shape,
+        axis
+    );
+}
+#[test]
 fn log_grad() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
