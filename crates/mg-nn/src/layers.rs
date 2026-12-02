@@ -78,7 +78,7 @@ impl Linear {
 
 impl Module for Linear {
     fn forward(&self, x: &Var) -> Var {
-        x.matmul(&self.w).add_row(&self.b)
+        x.matmul(&self.w).add(&self.b)
     }
     fn parameters(&self) -> Vec<Var> {
         vec![self.w.clone(), self.b.clone()]

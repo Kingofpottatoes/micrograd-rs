@@ -15,16 +15,3 @@ impl Op for MatMul {
         vec![da, db]
     }
 }
-
-pub struct AddRow;
-
-impl Op for AddRow {
-    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
-        assert_eq!(inputs.len(), 2);
-        inputs[0].add_row(inputs[1])
-    }
-    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
-        assert_eq!(inputs.len(), 2);
-        vec![grad_out.clone(), grad_out.sum_axis(0)]
-    }
-}

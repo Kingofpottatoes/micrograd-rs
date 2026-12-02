@@ -9,7 +9,10 @@ impl Op for Add {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 2);
-        vec![grad_out.clone(), grad_out.clone()]
+        vec![
+            grad_out.sum_to_shape(inputs[0].shape()),
+            grad_out.sum_to_shape(inputs[1].shape()),
+        ]
     }
 }
 
@@ -22,7 +25,10 @@ impl Op for Sub {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 2);
-        vec![grad_out.clone(), grad_out.scale(-1.0)]
+        vec![
+            grad_out.sum_to_shape(inputs[0].shape()),
+            grad_out.scale(-1.0).sum_to_shape(inputs[1].shape()),
+        ]
     }
 }
 
@@ -35,7 +41,10 @@ impl Op for MulElem {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 2);
-        vec![grad_out.mul_elem(inputs[1]), grad_out.mul_elem(inputs[0])]
+        vec![
+            grad_out.mul_elem(inputs[1]).sum_to_shape(inputs[0].shape()),
+            grad_out.mul_elem(inputs[0]).sum_to_shape(inputs[1].shape()),
+        ]
     }
 }
 

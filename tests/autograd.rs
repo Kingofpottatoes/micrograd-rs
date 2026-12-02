@@ -104,7 +104,7 @@ fn add_row_grad() {
     let x = Tensor::rand(vec![rows, cols]);
     let bias = Var::new(Tensor::rand(vec![1, cols]));
     let w = Var::new(Tensor::rand(vec![rows, cols]));
-    let error = check_grad(|v| v.add_row(&bias).mul_elem(&w).sum(), &x);
+    let error = check_grad(|v| v.add(&bias).mul_elem(&w).sum(), &x);
     assert!(
         error < 1e-2,
         "max error: {} (rows={}, cols={})",
@@ -121,7 +121,7 @@ fn add_row_bias_grad() {
     let x = Tensor::rand(vec![1, cols]);
     let x_cap = Var::new(Tensor::rand(vec![rows, cols]));
     let w = Var::new(Tensor::rand(vec![rows, cols]));
-    let error = check_grad(|b| x_cap.add_row(b).mul_elem(&w).sum(), &x);
+    let error = check_grad(|b| x_cap.add(b).mul_elem(&w).sum(), &x);
     assert!(
         error < 1e-2,
         "max error: {} (rows={}, cols={})",
@@ -342,6 +342,79 @@ fn is_gradient_cumultative() {
     );
 }
 
+//THIS SECTION IS AI GENERATED
+
+// (big_shape, small_shape): small is broadcast onto big
+const CASES: [(&[usize], &[usize]); 6] = [
+    (&[2, 3], &[1, 3]),    // bias added to every row
+    (&[2, 3], &[3]),       // missing axis on the left
+    (&[2, 1], &[1, 3]),    // both inputs get stretched
+    (&[4, 2, 3], &[2, 1]), // missing axis + stretched axis
+    (&[2, 3, 4], &[4]),    // one value per channel (like a conv bias)
+    (&[2, 3], &[2, 3]),    // same shapes, no broadcasting
+];
+
+/// Checks the gradient of `op` with broadcasting, for both inputs.
+/// The output is multiplied by random weights before the final sum,
+/// otherwise grad_out would be all ones and index mistakes would go unnoticed.
+fn check_broadcast_grad(op: fn(&Var, &Var) -> Var) {
+    for (big_shape, small_shape) in CASES {
+        let x = Tensor::rand(big_shape);
+        let b = Tensor::rand(small_shape);
+        let out_shape = Tensor::broadcast_shape(big_shape, small_shape);
+        let w = Var::new(Tensor::rand(out_shape));
+
+        // gradient w.r.t. the big input, small one fixed
+        let b_var = Var::new(b.clone());
+        let error = check_grad(|p| op(p, &b_var).mul_elem(&w).sum(), &x);
+        assert!(
+            error < 1e-2,
+            "grad of big input: error {} for {:?} with {:?}",
+            error,
+            big_shape,
+            small_shape
+        );
+
+        // gradient w.r.t. the small (broadcast) input, big one fixed
+        let x_var = Var::new(x.clone());
+        let error = check_grad(|p| op(&x_var, p).mul_elem(&w).sum(), &b);
+        assert!(
+            error < 1e-2,
+            "grad of broadcast input: error {} for {:?} with {:?}",
+            error,
+            big_shape,
+            small_shape
+        );
+    }
+}
+
+#[test]
+fn add_broadcast_grad() {
+    check_broadcast_grad(|a, b| a.add(b));
+}
+
+#[test]
+fn sub_broadcast_grad() {
+    check_broadcast_grad(|a, b| a.sub(b));
+}
+
+#[test]
+fn mul_elem_broadcast_grad() {
+    check_broadcast_grad(|a, b| a.mul_elem(b));
+}
+
+#[test]
+fn sum_to_shape_cases() {
+    // a [2, 3] gradient of ones brought back to each input shape:
+    // every value = how many output cells it was used in
+    let grad = Tensor::fill([2, 3], 1.0);
+    assert_eq!(grad.sum_to_shape(&[1, 3]), Tensor::fill([1, 3], 2.0));
+    assert_eq!(grad.sum_to_shape(&[3]), Tensor::fill([3], 2.0));
+    assert_eq!(grad.sum_to_shape(&[2, 1]), Tensor::fill([2, 1], 3.0));
+    assert_eq!(grad.sum_to_shape(&[1]), Tensor::fill([1], 6.0));
+    assert_eq!(grad.sum_to_shape(&[2, 3]), grad);
+}
+//END OF AI GENERATED SECTION
 #[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example
@@ -359,8 +432,8 @@ fn one_cycle() {
 
     let error = check_grad(
         |w1| {
-            let hidden = x.matmul(w1).add_row(&b1).tanh();
-            let out = hidden.matmul(&w2).add_row(&b2).sigmoid();
+            let hidden = x.matmul(w1).add(&b1).tanh();
+            let out = hidden.matmul(&w2).add(&b2).sigmoid();
             let diff = out.sub(&target);
             diff.mul_elem(&diff).sum() // returned value: the loss
         },

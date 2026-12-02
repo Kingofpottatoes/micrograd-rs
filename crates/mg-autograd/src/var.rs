@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{AddRow, MatMul};
+use crate::ops::mat::MatMul;
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::{Ref, RefCell};
@@ -58,9 +58,6 @@ impl Var {
     }
     pub fn sigmoid(&self) -> Var {
         Var::apply(Rc::new(Sigmoid), &[self])
-    }
-    pub fn add_row(&self, bias: &Var) -> Var {
-        Var::apply(Rc::new(AddRow), &[self, bias])
     }
     pub fn mul_elem(&self, other: &Var) -> Var {
         Var::apply(Rc::new(MulElem), &[self, other])

@@ -168,7 +168,9 @@ impl Tensor {
         }
         let strides_a = Tensor::broadcast_strides(&self.shape, &output_shape);
         let strides_b = Tensor::broadcast_strides(&other.shape, &output_shape);
-        let normal_strides = Tensor::broadcast_strides(&output_shape, &output_shape);
+        let normal_strides: Vec<usize> = (0..output_shape.len())
+            .map(|d| output_shape[d + 1..].iter().product())
+            .collect();
         for k in 0..n {
             let mut ia = 0;
             let mut ib = 0;
@@ -183,6 +185,19 @@ impl Tensor {
             data,
             shape: output_shape,
         }
+    }
+    pub fn sum_to_shape(&self, shape: &[usize]) -> Tensor {
+        if self.shape == shape {
+            return self.clone();
+        }
+        let mut result = self.clone();
+        let offset = self.ndim() - shape.len();
+        for d in 0..self.ndim() {
+            if d < offset || (shape[d - offset] == 1 && self.shape[d] != 1) {
+                result = result.sum_axis(d)
+            }
+        }
+        result.reshape(shape)
     }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
         assert_eq!(self.ndim(), 2, "matmul: {:?} isnt 2D", self.shape);

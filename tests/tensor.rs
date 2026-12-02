@@ -399,6 +399,7 @@ fn matmul_is_associative() {
 //--------------
 
 //broadcasting
+//THIS SECTION IS AI GENERATED
 #[test]
 fn broadcast_shape_cases() {
     // (a, b, expected)
@@ -540,6 +541,7 @@ fn broadcast_incompatible_panics() {
     let b = Tensor::fill([2], 1.0);
     let _r = a.add(&b);
 }
+//END OF AI GENERATED SECTION
 //add
 #[test]
 fn add_size_check() {
