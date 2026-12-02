@@ -54,7 +54,7 @@ fn main() {
     plot_loss(&losses, "plot_results/losses_mnst.png").unwrap();
     plot_weights(
         &model.parameters()[0].data(),
-        128,
+        (28, 28),
         "plot_results/weights.png",
     )
     .unwrap();
