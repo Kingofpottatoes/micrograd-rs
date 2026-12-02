@@ -792,7 +792,7 @@ fn sum_row_size_check() {
 fn sum_of_sum_row_is_sum_of_t() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
-    let t = Tensor::rand(vec![rows, cols]);
+    let t = Tensor::rand([rows, cols]);
     let row = t.sum_rows();
     assert!((t.sum() - row.sum()).abs() < 1e-4)
 }
@@ -813,6 +813,27 @@ fn sum_rows_hand_computed_values() {
         Tensor::from_vec(vec![2.0, 1.0, 0.0], vec![1, 3])
     );
 }
+#[test]
+#[should_panic(expected = "sum_axis")]
+fn sum_axis_axis_out_of_bounds_should_panic(){
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape);
+    let axis = rand::random_range(ndim..ndim+67);//i know, im funny ...
+    let _sum=t.sum_axis(axis);//should panic
+}
+#[test]
+fn sum_axis_sum_should_be_sum(){
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape);
+    let axis = rand::random_range(0..ndim);
+    let sum=t.sum_axis(axis).sum();
+    assert!((sum - t.sum()).abs() < 1e-4, "{} vs {}", sum, t.sum());
+
+}
+
+
 //---------------
 //----ADD-ROW----
 //---------------

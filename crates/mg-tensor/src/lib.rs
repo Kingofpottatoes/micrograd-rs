@@ -196,6 +196,24 @@ impl Tensor {
             shape: vec![1, self.cols()],
         }
     }
+    pub fn sum_axis(&self, axis:usize)->Tensor{
+        assert!(axis < self.ndim(), "sum_axis: axis {} out of range for shape {:?}", axis, self.shape);
+        let outer=self.shape[0..axis].iter().product::<usize>();
+        let size=self.shape[axis];
+        let inner=self.shape[axis+1..].iter().product::<usize>();
+        let n=outer*inner;
+        let mut out=vec![0.0; n];
+        for o in 0..outer{
+            for i in 0..inner{
+                for k in 0..size{
+                    out[o * inner + i] += self.data[(o * size + k) * inner + i]
+                }
+            }
+        }
+        let mut shape=self.shape.clone();
+        shape[axis]=1;
+        Tensor { data: out, shape }
+    }
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Tensor {
         let mut data = Vec::new();
         for value in self.data.iter() {
