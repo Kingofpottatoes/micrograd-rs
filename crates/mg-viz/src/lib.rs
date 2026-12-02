@@ -25,6 +25,12 @@ use mg_nn::Module;
 use mg_tensor::Tensor;
 use plotters::prelude::*;
 
+#[derive(Debug, Clone, Copy)]
+pub enum ColorMap {
+    Gray,
+    Diverging,
+}
+
 pub fn plot_loss(losses: &[f32], path: &str) -> Result<(), Box<dyn std::error::Error>> {
     let root = BitMapBackend::new(path, (800, 600)).into_drawing_area();
     root.fill(&WHITE)?;
@@ -212,6 +218,74 @@ pub fn plot_weights(
                     ],
                     color.filled(),
                 ))?
+            }
+        }
+    }
+
+    root.present()?;
+    Ok(())
+}
+
+pub fn plot_image_grid(
+    images: &Tensor,
+    colormap: ColorMap,
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let scale = 4;
+    let gap = 4;
+    let shape = images.shape();
+    let [n, h, w] = shape[..] else {
+        return Err(format!("expected [N, H, W], got {:?}", shape).into());
+    };
+    if n == 0 {
+        return Err("expected N!=0 , got N==0 no images to plot".into());
+    }
+    let cols = (n as f32).sqrt().ceil() as usize;
+    let rows = n.div_ceil(cols);
+
+    let cell_w = w * scale + gap;
+    let cell_h = h * scale + gap;
+
+    let canvas_size = (cols * cell_w, rows * cell_h);
+
+    let root =
+        BitMapBackend::new(path, (canvas_size.0 as u32, canvas_size.1 as u32)).into_drawing_area();
+    root.fill(&WHITE)?;
+
+    for (k, img) in images.data().chunks(h * w).enumerate() {
+        let x0 = (k % cols) * cell_w;
+        let y0 = (k / cols) * cell_h;
+        let max = img.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+        let min = img.iter().cloned().fold(f32::INFINITY, f32::min);
+        let max_abs = img.iter().map(|v| v.abs()).fold(0.0, f32::max);
+        for r in 0..h {
+            for c in 0..w {
+                let v = img[r * w + c];
+                let color = match colormap {
+                    ColorMap::Diverging => {
+                        let t = if max_abs == 0.0 { 0.0 } else { v / max_abs };
+                        let color = if t >= 0.0 {
+                            let x = (255.0 * (1.0 - t)) as u8;
+                            RGBColor(255, x, x)
+                        } else {
+                            let x = (255.0 * (1.0 + t)) as u8;
+                            RGBColor(x, x, 255)
+                        };
+                        color
+                    }
+                    ColorMap::Gray => {
+                        let t = if max == min {
+                            0.0
+                        } else {
+                            (v - min) / (max - min)
+                        };
+                        let g = (255.0 * t) as u8;
+                        RGBColor(g, g, g)
+                    }
+                };
+                let corner1 = ((x0 + c * scale) as i32, (y0 + r * scale) as i32);
+                let corner2 = ((x0 + (c + 1) * scale) as i32, (y0 + (r + 1) * scale) as i32);
+                root.draw(&Rectangle::new([corner1, corner2], color.filled()))?;
             }
         }
     }

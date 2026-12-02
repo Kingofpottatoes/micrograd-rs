@@ -33,6 +33,7 @@ path = "examples/mnist/test.rs"
 [[example]]
 name = "mnist_view"
 path = "examples/mnist/view.rs"
+required-features = ["viz"]
 
 [dev-dependencies]
 safetensors = "0.8.0"
