@@ -41,7 +41,7 @@ fn save_is_readable_by_official_crate() {
     for (name, t) in [("0.weight", &w), ("0.bias", &b), ("1.kernel", &k)] {
         let view = st.tensor(name).unwrap();
         assert_eq!(view.dtype(), Dtype::F32, "dtype of {}", name);
-        assert_eq!(view.shape(), t.shape().as_slice(), "shape of {}", name);
+        assert_eq!(view.shape(), t.shape(), "shape of {}", name);
         assert_eq!(bytes_to_f32(view.data()), t.data(), "data of {}", name);
     }
     std::fs::remove_file(&path).unwrap();

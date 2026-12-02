@@ -9,9 +9,9 @@
 //! - its **data**, a flat `Vec<f32>`, in row-major order
 //! - its **shape** to reconstruct how data is organized
 //!
-//! No gradients here see `mg-autograd` for that
+//! No gradients here, see `mg-autograd` for that
 //!
-//! Many operation are still stuck in 2D only for now
+//! Many operations are still stuck in 2D only for now
 
 use rand::RngExt;
 
@@ -32,27 +32,39 @@ impl Tensor {
         }
         next_dims_size
     }
-    pub fn shape(&self) -> Vec<usize> {
-        self.shape.clone()
+    pub fn shape(&self) -> &[usize] {
+        &self.shape
     }
-    pub fn reshape(self, new_shape: Vec<usize>) -> Tensor {
+    pub fn reshape(self, new_shape: impl Into<Vec<usize>>) -> Tensor {
+        let new_shape = new_shape.into();
         assert_eq!(
             self.shape.iter().product::<usize>(),
-            new_shape.iter().product::<usize>()
+            new_shape.iter().product::<usize>(),
+            "reshape: cannot reshape {:?} into {:?}",
+            self.shape,
+            new_shape
         );
         Tensor {
             data: self.data,
             shape: new_shape,
         }
     }
-    pub fn fill(shape: Vec<usize>, value: f32) -> Tensor {
+    pub fn fill(shape: impl Into<Vec<usize>>, value: f32) -> Tensor {
+        let shape = shape.into();
         Tensor {
             data: vec![value; shape.iter().product()],
             shape,
         }
     }
-    pub fn from_vec(data: Vec<f32>, shape: Vec<usize>) -> Tensor {
-        assert_eq!(data.len(), shape.iter().product::<usize>());
+    pub fn from_vec(data: Vec<f32>, shape: impl Into<Vec<usize>>) -> Tensor {
+        let shape = shape.into();
+        assert_eq!(
+            data.len(),
+            shape.iter().product::<usize>(),
+            "from_vec: {} values cannot fill shape {:?}",
+            data.len(),
+            shape
+        );
         Tensor { data, shape }
     }
     pub fn identity(size: usize) -> Tensor {
@@ -68,7 +80,8 @@ impl Tensor {
         }
         Tensor::from_vec(identity_vec, vec![size, size])
     }
-    pub fn rand(shape: Vec<usize>) -> Tensor {
+    pub fn rand(shape: impl Into<Vec<usize>>) -> Tensor {
+        let shape = shape.into();
         let mut data = Vec::new();
         let mut rng = rand::rng();
         for _ in 0..shape.iter().product() {
@@ -76,20 +89,30 @@ impl Tensor {
         }
         Tensor::from_vec(data, shape)
     }
-    pub fn flat_index(&self, indices: Vec<usize>) -> usize {
+    pub fn flat_index(&self, indices: impl AsRef<[usize]>) -> usize {
+        let indices = indices.as_ref();
         let mut flattened_indice = 0;
-        assert_eq!(indices.len(), self.ndim());
+        assert_eq!(
+            indices.len(),
+            self.ndim(),
+            "expected {} indices for shape {:?}, got {}",
+            self.ndim(),
+            self.shape,
+            indices.len()
+        );
         for (dim, (&idx, &size)) in indices.iter().zip(self.shape.iter()).enumerate() {
             assert!(idx < size, "index out of bound on dim : {dim}");
             flattened_indice += idx * self.strides(dim);
         }
         flattened_indice
     }
-    pub fn get(&self, indices: Vec<usize>) -> f32 {
+    pub fn get(&self, indices: impl AsRef<[usize]>) -> f32 {
+        let indices = indices.as_ref();
         let flattened_indice = self.flat_index(indices);
         self.data[flattened_indice]
     }
-    pub fn set(&mut self, indices: Vec<usize>, value: f32) {
+    pub fn set(&mut self, indices: impl AsRef<[usize]>, value: f32) {
+        let indices = indices.as_ref();
         let flattened_indice = self.flat_index(indices);
         self.data[flattened_indice] = value;
     }
@@ -97,14 +120,16 @@ impl Tensor {
         &self.data
     }
     pub fn rows(&self) -> usize {
+        assert!(self.ndim() >= 1, "0D tensor ? what are you doing ?");
         self.shape[0]
     }
     pub fn cols(&self) -> usize {
+        assert!(self.ndim() >= 2, "cols: is 2d helpers {:?}", self.shape);
         self.shape[1]
     }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.ndim(), 2);
-        assert_eq!(other.ndim(), 2);
+        assert_eq!(self.ndim(), 2, "matmul: {:?} isnt 2D", self.shape);
+        assert_eq!(other.ndim(), 2, "matmul: {:?} isnt 2D", other.shape);
         assert_eq!(
             self.cols(),
             other.rows(),
@@ -128,19 +153,25 @@ impl Tensor {
         }
     }
     pub fn transpose(&self) -> Tensor {
-        assert_eq!(self.ndim(), 2);
+        assert_eq!(self.ndim(), 2, "transpose: {:?} isnt 2D", self.shape);
         let mut trans = Tensor::fill(vec![self.cols(), self.rows()], 0.0);
         for i in 0..self.rows() {
             for j in 0..self.cols() {
-                trans.set(vec![j, i], self.get(vec![i, j]));
+                trans.set([j, i], self.get([i, j]));
             }
         }
         trans
     }
     pub fn add_row(&self, row: &Tensor) -> Tensor {
-        assert_eq!(self.ndim(), 2);
-        assert_eq!(row.rows(), 1);
-        assert_eq!(row.cols(), self.cols());
+        assert_eq!(self.ndim(), 2, "add_row: {:?} isnt 2D", self.shape);
+        assert_eq!(row.rows(), 1, "add_row: {:?} is not 1 row", row.shape);
+        assert_eq!(
+            row.cols(),
+            self.cols(),
+            "add_row: {:?} cols is not {}",
+            row.shape,
+            self.cols()
+        );
         let mut data = Vec::new();
         for i in 0..self.rows() {
             for j in 0..self.cols() {
@@ -153,7 +184,7 @@ impl Tensor {
         }
     }
     pub fn sum_rows(&self) -> Tensor {
-        assert_eq!(self.ndim(), 2);
+        assert_eq!(self.ndim(), 2, "sum_rows: {:?} isnt 2D", self.shape);
         let mut data = vec![0.0; self.cols()];
         for row in self.data.chunks(self.cols()) {
             for (acc, &x) in data.iter_mut().zip(row) {
@@ -176,7 +207,11 @@ impl Tensor {
         }
     }
     pub fn add(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.shape, other.shape);
+        assert_eq!(
+            self.shape, other.shape,
+            "add: shape mismatch {:?} vs {:?}",
+            self.shape, other.shape
+        );
         let mut data = Vec::new();
         for i in 0..self.data.len() {
             data.push(self.data[i] + other.data[i]);
@@ -187,7 +222,11 @@ impl Tensor {
         }
     }
     pub fn sub(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.shape, other.shape);
+        assert_eq!(
+            self.shape, other.shape,
+            "sub: shape mismatch {:?} vs {:?}",
+            self.shape, other.shape
+        );
         let mut data = Vec::new();
         for i in 0..self.data.len() {
             data.push(self.data[i] - other.data[i]);
@@ -205,7 +244,11 @@ impl Tensor {
         sum
     }
     pub fn mul_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.shape, other.shape);
+        assert_eq!(
+            self.shape, other.shape,
+            "mul_elem: shape mismatch {:?} vs {:?}",
+            self.shape, other.shape
+        );
         let mut data = Vec::new();
         for i in 0..self.data.len() {
             data.push(self.data[i] * other.data[i]);
@@ -216,7 +259,11 @@ impl Tensor {
         }
     }
     pub fn div_elem(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.shape, other.shape);
+        assert_eq!(
+            self.shape, other.shape,
+            "div_elem: shape mismatch {:?} vs {:?}",
+            self.shape, other.shape
+        );
         let mut data = Vec::new();
         for i in 0..self.data.len() {
             data.push(self.data[i] / other.data[i]);
@@ -296,7 +343,11 @@ impl Tensor {
         let rows = indices.len();
         let mut data = Vec::new();
         for &i in indices.iter() {
-            assert!(i < self.rows(), "Index out of range");
+            assert!(
+                i < self.rows(),
+                "Index out of range:{i} in {} rows",
+                self.rows()
+            );
             data.extend_from_slice(&self.data[(i * self.strides(0))..((i + 1) * self.strides(0))]);
         }
         let mut new_shape = self.shape.clone();

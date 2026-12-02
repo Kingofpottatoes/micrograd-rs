@@ -108,7 +108,7 @@ impl Var {
         }
     }
     pub fn backward(&self) {
-        let shape = self.data().shape();
+        let shape = self.data().shape().to_vec();
         assert_eq!(shape, [1, 1]);
         let mut visited = HashSet::new();
         let mut topo = Vec::new();
