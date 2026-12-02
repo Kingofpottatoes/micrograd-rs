@@ -18,7 +18,7 @@
 //! - [`make_grid`] : builds a 2D grid ...
 //! - [`moving_average`]: computes the average of the x last losses
 //! - [`plot_image_grid`]: takes a list of images under Tensor format (N, H, W]) and draw them.
-//! - [`ColorMap`]: the different way to color an image 
+//! - [`ColorMap`]: the different way to color an image
 //!
 //! The output path must end with `.png`. All functions return a `Result`.
 
