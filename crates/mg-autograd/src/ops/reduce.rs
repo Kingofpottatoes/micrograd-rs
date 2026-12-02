@@ -20,10 +20,7 @@ pub struct Mean;
 impl Op for Mean {
     fn forward(&self, inputs: &[&Tensor]) -> Tensor {
         assert_eq!(inputs.len(), 1);
-        Tensor::fill(
-            [1, 1],
-            inputs[0].sum() / (inputs[0].data().len()) as f32,
-        )
+        Tensor::fill([1, 1], inputs[0].sum() / (inputs[0].data().len()) as f32)
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 1);

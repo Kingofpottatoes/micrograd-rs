@@ -398,6 +398,33 @@ fn matmul_is_associative() {
 //--OPERATION---
 //--------------
 
+//broadcasting
+#[test]
+fn broadcast_shape_cases() {
+    // (a, b, expected)
+    let cases: [(&[usize], &[usize], &[usize]); 5] = [
+        (&[2, 3], &[1, 3], &[2, 3]),
+        (&[2, 3], &[3], &[2, 3]),
+        (&[2, 1], &[1, 3], &[2, 3]),
+        (&[4, 2, 3], &[3], &[4, 2, 3]),
+        (&[3], &[4, 2, 3], &[4, 2, 3]),
+    ];
+    for (a, b, expected) in cases {
+        assert_eq!(
+            Tensor::broadcast_shape(a, b),
+            expected,
+            "a={:?} b={:?}",
+            a,
+            b
+        );
+    }
+}
+
+#[test]
+#[should_panic(expected = "broadcast")]
+fn broadcast_shape_incompatible_panics() {
+    Tensor::broadcast_shape(&[2, 3], &[2]);
+}
 //add
 #[test]
 fn add_size_check() {
