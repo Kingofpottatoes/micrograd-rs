@@ -28,3 +28,4 @@
 pub mod ops;
 mod var;
 pub use var::Var;
+pub use var::no_grad;

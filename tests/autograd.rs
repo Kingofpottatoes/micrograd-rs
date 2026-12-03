@@ -2,6 +2,7 @@ mod common;
 
 use common::check_grad;
 use micrograd_rs::autograd::Var;
+use micrograd_rs::autograd::no_grad;
 use micrograd_rs::tensor::Tensor;
 use rand::seq::SliceRandom;
 
@@ -453,6 +454,38 @@ fn detach_keeps_value() {
     let t = Tensor::rand(shape.clone());
     let x = Var::new(t);
     assert_eq!(*x.detach().data(), *x.data());
+}
+#[test]
+fn no_grad_stop_backward() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let x = Var::new(t);
+    let loss = no_grad(|| x.scale(3.0).sum());
+    loss.backward();
+    assert_eq!(*x.grad(), Tensor::fill(shape, 0.0))
+}
+#[test]
+fn no_grad_doesnt_change_values() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let x = Var::new(t);
+    assert_eq!(
+        *x.scale(3.0).sum().data(),
+        *no_grad(|| x.scale(3.0).sum()).data()
+    )
+}
+#[test]
+fn no_grad_restores_graph_after() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let x = Var::new(t);
+    no_grad(|| x.scale(3.0).sum()); //check
+    let loss = x.scale(3.0).sum();
+    loss.backward();
+    assert_eq!(*x.grad(), Tensor::fill(shape, 3.0))
 }
 #[test]
 fn one_cycle() {

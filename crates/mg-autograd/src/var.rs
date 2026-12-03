@@ -5,9 +5,14 @@ use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{MatMul, Permute};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
+use std::cell::Cell;
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
+
+thread_local! {
+    static GRAD_ENABLED: Cell<bool> = const { Cell::new(true) };
+}
 
 pub struct VarData {
     data: Tensor,
@@ -91,6 +96,9 @@ impl Var {
             let inputs_value: Vec<&Tensor> = inputs_ref.iter().map(|r| &**r).collect();
             op.forward(&inputs_value)
         };
+        if !GRAD_ENABLED.get() {
+            return Var::new(output);
+        }
         let children = inputs.iter().map(|v| (*v).clone()).collect();
         Var::from_op(output, children, Some(op))
     }
@@ -160,4 +168,11 @@ fn build_topo(node: &Var, visited: &mut HashSet<*const RefCell<VarData>>, topo: 
         build_topo(&child, visited, topo);
     }
     topo.push(node.clone());
+}
+
+pub fn no_grad<R>(f: impl FnOnce() -> R) -> R {
+    GRAD_ENABLED.set(false);
+    let result = f();
+    GRAD_ENABLED.set(true);
+    result
 }
