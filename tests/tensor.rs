@@ -260,6 +260,81 @@ fn permute_duplicate_panic() {
     let t = Tensor::rand([rows, cols]);
     t.permute(&[0, 0]); //panic
 }
+
+//START OF AI GENERATED SECTION
+//REWRITE PLANNED
+
+#[test]
+fn im2col_hand_computed() {
+    // the 4x4 image from the explanation, as [N=1, C=1, H=4, W=4]
+    #[rustfmt::skip]
+    let image = Tensor::from_vec(
+        vec![
+            0.0, 0.0, 9.0, 9.0,
+            0.0, 0.0, 9.0, 9.0,
+            0.0, 0.0, 9.0, 9.0,
+            0.0, 0.0, 9.0, 9.0,
+        ],
+        [1, 1, 4, 4],
+    );
+    // 4 kernel positions -> 4 rows, 3x3 kernel -> 9 columns
+    #[rustfmt::skip]
+    let expected = Tensor::from_vec(
+        vec![
+            0.0, 0.0, 9.0, 0.0, 0.0, 9.0, 0.0, 0.0, 9.0, // pos (0,0)
+            0.0, 9.0, 9.0, 0.0, 9.0, 9.0, 0.0, 9.0, 9.0, // pos (0,1)
+            0.0, 0.0, 9.0, 0.0, 0.0, 9.0, 0.0, 0.0, 9.0, // pos (1,0)
+            0.0, 9.0, 9.0, 0.0, 9.0, 9.0, 0.0, 9.0, 9.0, // pos (1,1)
+        ],
+        [4, 9],
+    );
+    assert_eq!(image.im2col(3), expected);
+}
+
+#[test]
+fn im2col_then_matmul_is_convolution() {
+    // same image, vertical edge kernel: every output should be 27
+    let image = Tensor::from_vec([0.0, 0.0, 9.0, 9.0].repeat(4), [1, 1, 4, 4]);
+    let kernel = Tensor::from_vec([-1.0, 0.0, 1.0].repeat(3), [9, 1]);
+    let out = image.im2col(3).matmul(&kernel);
+    assert_eq!(out, Tensor::fill([4, 1], 27.0));
+}
+
+#[test]
+fn im2col_shape() {
+    // shape only: [N, C, H, W] -> [N * H' * W', C * K * K]
+    let n = rand::random_range(1..4);
+    let c = rand::random_range(1..4);
+    let h = rand::random_range(3..8);
+    let w = rand::random_range(3..8);
+    let k = rand::random_range(1..4);
+    let cols = Tensor::rand([n, c, h, w]).im2col(k);
+    let expected_shape = [n * (h - k + 1) * (w - k + 1), c * k * k];
+    assert_eq!(
+        cols.shape(),
+        expected_shape,
+        "n={} c={} h={} w={} k={}",
+        n,
+        c,
+        h,
+        w,
+        k
+    );
+}
+
+#[test]
+#[should_panic(expected = "im2col")]
+fn im2col_kernel_too_big_panics() {
+    Tensor::rand([1, 1, 2, 2]).im2col(3);
+}
+
+#[test]
+#[should_panic(expected = "im2col")]
+fn im2col_wrong_ndim_panics() {
+    Tensor::rand([4, 4]).im2col(3);
+}
+//END OF AI GENERATED SECTION
+//REWRITE PLANNED
 //--------------
 //----MATMUL----
 //--------------

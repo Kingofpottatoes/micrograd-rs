@@ -32,3 +32,14 @@ impl Op for Permute {
         vec![grad_out.permute(&inv)]
     }
 }
+
+pub struct Im2Col;
+
+impl Op for Im2Col {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        todo!()
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, output: &Tensor) -> Vec<Tensor> {
+        todo!()
+    }
+}
