@@ -1,6 +1,7 @@
 use mg_tensor::Tensor;
 use rand::seq::SliceRandom;
 pub mod mnist;
+pub mod images;
 
 pub fn one_hot(labels: &[usize], n_classes: usize) -> Tensor {
     let mut t = Tensor::fill(vec![labels.len(), n_classes], 0.0);

@@ -1,4 +1,5 @@
 use micrograd_rs::{data::DataLoader, tensor::Tensor};
+use micrograd_rs::data::images::load_gray;
 
 #[test]
 fn shuffled_indices_does_not_loose_value() {
@@ -46,4 +47,39 @@ fn batch_keep_labels_and_corresponding_data_at_the_same_indices() {
     for (i, &label) in max_row.iter().enumerate() {
         assert_eq!(x.get(vec![i, 0]), label as f32)
     }
+}
+
+#[test]
+fn load_a_built_img_keeps_values(){
+    let path = std::env::temp_dir().join("micrograd_load_gray_test.png");
+    let pixels = vec![0u8, 255, 51, 102];
+    image::GrayImage::from_raw(2, 2, pixels)
+        .unwrap()
+        .save(&path)
+        .unwrap();
+    //read
+     let data = load_gray(path.to_str().unwrap(), 2).unwrap();
+     let expected = [0.0, 1.0, 0.2, 0.4];
+     for (got, want) in data.iter().zip(expected.iter()) {
+        assert!((got - want).abs() < 1e-6, "got {:?}", data);
+    }
+}
+#[test]
+fn load_gray_resizes_to_requested_size() {
+    let path = std::env::temp_dir().join("micrograd_load_gray_resize_test.png");
+    image::GrayImage::from_pixel(10, 10, image::Luma([51u8]))
+        .save(&path)
+        .unwrap();
+
+    let data = load_gray(path.to_str().unwrap(), 4).unwrap();
+    // 4 * 4 = 16 values, all 51 / 255 = 0.2
+    assert_eq!(data.len(), 16);
+    for v in data.iter() {
+        assert!((v - 0.2).abs() < 1e-6, "got {:?}", data);
+    }
+}
+#[test]
+fn load_gray_missing_file_is_an_error() {
+    // no panic: the error is returned to the caller
+    assert!(load_gray("this/file/does/not/exist.png", 4).is_err());
 }
