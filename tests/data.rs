@@ -1,5 +1,5 @@
-use micrograd_rs::{data::DataLoader, tensor::Tensor};
 use micrograd_rs::data::images::load_gray;
+use micrograd_rs::{data::DataLoader, tensor::Tensor};
 
 #[test]
 fn shuffled_indices_does_not_loose_value() {
@@ -50,7 +50,7 @@ fn batch_keep_labels_and_corresponding_data_at_the_same_indices() {
 }
 
 #[test]
-fn load_a_built_img_keeps_values(){
+fn load_a_built_img_keeps_values() {
     let path = std::env::temp_dir().join("micrograd_load_gray_test.png");
     let pixels = vec![0u8, 255, 51, 102];
     image::GrayImage::from_raw(2, 2, pixels)
@@ -58,9 +58,9 @@ fn load_a_built_img_keeps_values(){
         .save(&path)
         .unwrap();
     //read
-     let data = load_gray(path.to_str().unwrap(), 2).unwrap();
-     let expected = [0.0, 1.0, 0.2, 0.4];
-     for (got, want) in data.iter().zip(expected.iter()) {
+    let data = load_gray(path.to_str().unwrap(), 2).unwrap();
+    let expected = [0.0, 1.0, 0.2, 0.4];
+    for (got, want) in data.iter().zip(expected.iter()) {
         assert!((got - want).abs() < 1e-6, "got {:?}", data);
     }
 }

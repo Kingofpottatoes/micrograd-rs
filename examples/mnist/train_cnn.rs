@@ -3,7 +3,7 @@ use micrograd_rs::data::{
     mnist::{load_images, load_labels},
 };
 use micrograd_rs::prelude::*;
-use micrograd_rs::visualizer::{plot_weights,plot_loss};
+use micrograd_rs::visualizer::{plot_loss, plot_weights};
 
 fn main() {
     std::fs::create_dir_all("plot_results").unwrap();
@@ -17,10 +17,10 @@ fn main() {
     let n_epochs: i32 = 3; //how many time model see all the data
     let mut losses = Vec::new();
     let model = Sequential::new(vec![
-        Box::new(Conv2d::new(1, 8, 3)),          
+        Box::new(Conv2d::new(1, 8, 3)),
         Box::new(Relu),
-        Box::new(MaxPool2d::new(2)),             
-        Box::new(Flatten),                       
+        Box::new(MaxPool2d::new(2)),
+        Box::new(Flatten),
         Box::new(Linear::new(8 * 13 * 13, 10)),
     ]);
     let lr = 0.001;
@@ -66,5 +66,10 @@ fn main() {
     let accuracy = corrects as f32 / (truth.len()) as f32;
     println!("accuracy: {accuracy}");
     plot_loss(&losses, "plot_results/losses_mnst.png").unwrap();
-    plot_weights(&model.parameters()[0].data(), (3, 3), "plot_results/conv_filters.png").unwrap();
+    plot_weights(
+        &model.parameters()[0].data(),
+        (3, 3),
+        "plot_results/conv_filters.png",
+    )
+    .unwrap();
 }
