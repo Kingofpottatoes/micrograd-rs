@@ -1,7 +1,7 @@
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
     autograd::Var,
-    nn::{Conv2d, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
+    nn::{Flatten,Conv2d, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
     tensor::Tensor,
 };
 
@@ -131,6 +131,24 @@ fn conv2d_1x1_mixes_channels_hand_computed() {
     );
     let out = conv.forward(&images);
     assert_eq!(*out.data(), expected);
+}
+#[test]
+fn flatten_hand_computed() {
+    // batch of 2 images, 2 channels, 2x2 pixels, values 0..15 in memory order
+    let x = Var::new(Tensor::from_vec(
+        (0..16).map(|v| v as f32).collect(),
+        [2, 2, 2, 2],
+    ));
+    // each image becomes one row of 2 * 2 * 2 = 8 values, same order in memory
+    #[rustfmt::skip]
+    let expected = Tensor::from_vec(
+        vec![
+            0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0,       // image 0
+            8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, // image 1
+        ],
+        [2, 8],
+    );
+    assert_eq!(*Flatten.forward(&x).data(), expected);
 }
 //AI GENERATED TEST END
 #[test]
