@@ -38,6 +38,9 @@ impl Var {
     pub fn new(data: Tensor) -> Var {
         Var::from_op(data, vec![], None)
     }
+    pub fn detach(&self) -> Var {
+        Var::new(self.data().clone())
+    }
     pub fn matmul(&self, other: &Var) -> Var {
         Var::apply(Rc::new(MatMul), &[self, other])
     }

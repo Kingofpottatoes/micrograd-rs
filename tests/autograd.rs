@@ -438,6 +438,23 @@ fn permute_grad() {
     );
 }
 #[test]
+fn detach_does_stop_backward() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let x = Var::new(t);
+    x.detach().scale(3.0).sum().backward();
+    assert_eq!(*x.grad(), Tensor::fill(shape, 0.0));
+}
+#[test]
+fn detach_keeps_value() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape.clone());
+    let x = Var::new(t);
+    assert_eq!(*x.detach().data(), *x.data());
+}
+#[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example
     let k = rand::random_range(1..6); //number of inputs
