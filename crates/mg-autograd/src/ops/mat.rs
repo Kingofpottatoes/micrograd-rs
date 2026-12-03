@@ -36,7 +36,6 @@ impl Op for Permute {
 pub struct Im2Col {
     pub k: usize,
 }
-
 impl Op for Im2Col {
     fn forward(&self, data: &[&Tensor]) -> Tensor {
         assert_eq!(data.len(), 1);
@@ -44,5 +43,18 @@ impl Op for Im2Col {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         vec![grad_out.col2im(inputs[0].shape(), self.k)]
+    }
+}
+
+pub struct Reshape {
+    pub shape: Vec<usize>,
+}
+
+impl Op for Reshape {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        data[0].clone().reshape(self.shape.clone())
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        vec![grad_out.clone().reshape(inputs[0].shape())]
     }
 }

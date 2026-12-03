@@ -154,3 +154,47 @@ impl Module for Sequential {
         params
     }
 }
+
+pub struct Conv2d {
+    w: Var,       //should be in [C_in*k**2,C_out]
+    b: Var,       //should be in [1,C_out]
+    k: usize,     //kernel size
+    c_out: usize, //number of filters
+}
+impl Conv2d {
+    pub fn new(c_in: usize, c_out: usize, k: usize) -> Conv2d {
+        Conv2d::with_init(c_in, c_out, k, Init::He)
+    }
+    pub fn with_init(c_in: usize, c_out: usize, k: usize, init: Init) -> Conv2d {
+        let fan_in = c_in * k * k;
+        let fan_out = c_out * k * k;
+        let limits = init.limit(fan_in, fan_out);
+        let w = Var::new(Tensor::rand([c_in * k * k, c_out]).scale(limits));
+        let b = Var::new(Tensor::fill([1, c_out], 0.0));
+        Conv2d { w, b, k, c_out }
+    }
+}
+
+impl Module for Conv2d {
+    fn forward(&self, x: &Var) -> Var {
+        let [n, _, height, width] = x.data().shape()[..] else {
+            panic!("Conv2D: expected [N, C, H, W], got …")
+        };
+        let out_h = height - self.k + 1;
+        let out_w = width - self.k + 1;
+        x.im2col(self.k)
+            .matmul(&self.w)
+            .add(&self.b)
+            .reshape(&[n, out_h, out_w, self.c_out])
+            .permute(&[0, 3, 1, 2])
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![self.w.clone(), self.b.clone()]
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        vec![
+            ("weight".to_string(), self.w.clone()),
+            ("bias".to_string(), self.b.clone()),
+        ]
+    }
+}

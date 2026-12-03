@@ -1,7 +1,7 @@
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
     autograd::Var,
-    nn::{Linear, Module, Relu, Sequential, Sigmoid, Tanh},
+    nn::{Conv2d, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
     tensor::Tensor,
 };
 
@@ -28,7 +28,111 @@ fn linear_params_size_check() {
     assert_eq!(params[1].data().rows(), 1);
     assert_eq!(params[1].data().cols(), m);
 }
+//AI GENERATED TEST START
+#[test]
+fn conv2d_vertical_edge_hand_computed() {
+    // 4x4 image: dark on the left, bright on the right
+    let image = Var::new(Tensor::from_vec(
+        [0.0, 0.0, 9.0, 9.0].repeat(4),
+        [1, 1, 4, 4],
+    ));
+    // 1 input channel, 1 filter, 3x3 kernel
+    let conv = Conv2d::new(1, 1, 3);
+    // vertical edge kernel (-1 0 1 on each row), flattened to [C_in*K*K, C_out] = [9, 1]
+    conv.parameters()[0].set_data(Tensor::from_vec([-1.0, 0.0, 1.0].repeat(3), [9, 1]));
+    // (-1*0 + 0*0 + 1*9) * 3 rows = 27 at every position, bias is 0
+    let out = conv.forward(&image);
+    assert_eq!(*out.data(), Tensor::fill([1, 1, 2, 2], 27.0));
+}
 
+#[test]
+fn conv2d_two_filters_with_bias_hand_computed() {
+    let image = Var::new(Tensor::from_vec(
+        [0.0, 0.0, 9.0, 9.0].repeat(4),
+        [1, 1, 4, 4],
+    ));
+    // 1 input channel, 2 filters, 3x3 kernel
+    let conv = Conv2d::new(1, 2, 3);
+    // weight [9, 2]: column 0 = vertical edge kernel, column 1 = all ones
+    #[rustfmt::skip]
+    let weight = Tensor::from_vec(
+        vec![
+            -1.0, 1.0,
+             0.0, 1.0,
+             1.0, 1.0,
+            -1.0, 1.0,
+             0.0, 1.0,
+             1.0, 1.0,
+            -1.0, 1.0,
+             0.0, 1.0,
+             1.0, 1.0,
+        ],
+        [9, 2],
+    );
+    conv.parameters()[0].set_data(weight);
+    // bias: 0 for filter 0, 1 for filter 1
+    conv.parameters()[1].set_data(Tensor::from_vec(vec![0.0, 1.0], [1, 2]));
+    // filter 0: 27 everywhere
+    // filter 1: sum of the patch + 1
+    //   left positions  (cols 0..2): (0 + 0 + 9) * 3 + 1 = 28
+    //   right positions (cols 1..3): (0 + 9 + 9) * 3 + 1 = 55
+    // output is [N, C_out, H', W'], so the 4 values of filter 0 come first
+    #[rustfmt::skip]
+    let expected = Tensor::from_vec(
+        vec![
+            27.0, 27.0,
+            27.0, 27.0,
+
+            28.0, 55.0,
+            28.0, 55.0,
+        ],
+        [1, 2, 2, 2],
+    );
+    let out = conv.forward(&image);
+    assert_eq!(*out.data(), expected);
+}
+
+#[test]
+fn conv2d_1x1_mixes_channels_hand_computed() {
+    // batch of 2 images, 2 channels each, 2x2 pixels: [N=2, C=2, H=2, W=2]
+    #[rustfmt::skip]
+    let images = Var::new(Tensor::from_vec(
+        vec![
+            // image 0, channel 0
+            1.0, 2.0,
+            3.0, 4.0,
+            // image 0, channel 1
+            5.0, 6.0,
+            7.0, 8.0,
+            // image 1, channel 0
+            0.0, 0.0,
+            0.0, 0.0,
+            // image 1, channel 1
+            1.0, 1.0,
+            1.0, 1.0,
+        ],
+        [2, 2, 2, 2],
+    ));
+    // 1x1 kernel: each output pixel = 1 * channel 0 + 10 * channel 1
+    let conv = Conv2d::new(2, 1, 1);
+    conv.parameters()[0].set_data(Tensor::from_vec(vec![1.0, 10.0], [2, 1]));
+    // image 0: 1 + 50 = 51, 2 + 60 = 62, 3 + 70 = 73, 4 + 80 = 84
+    // image 1: 0 + 10 = 10 everywhere
+    #[rustfmt::skip]
+    let expected = Tensor::from_vec(
+        vec![
+            51.0, 62.0,
+            73.0, 84.0,
+
+            10.0, 10.0,
+            10.0, 10.0,
+        ],
+        [2, 1, 2, 2],
+    );
+    let out = conv.forward(&images);
+    assert_eq!(*out.data(), expected);
+}
+//AI GENERATED TEST END
 #[test]
 fn xavier_weights_are_within_limits() {
     let k = rand::random_range(1..10);

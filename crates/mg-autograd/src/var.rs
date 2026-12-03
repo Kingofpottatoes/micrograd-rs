@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{Im2Col, MatMul, Permute};
+use crate::ops::mat::{Im2Col, MatMul, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -69,6 +69,10 @@ impl Var {
     }
     pub fn mul_elem(&self, other: &Var) -> Var {
         Var::apply(Rc::new(MulElem), &[self, other])
+    }
+    pub fn reshape(&self, shape: &[usize]) -> Var {
+        let shape = shape.to_vec();
+        Var::apply(Rc::new(Reshape { shape }), &[self])
     }
     pub fn relu(&self) -> Var {
         Var::apply(Rc::new(Relu), &[self])
