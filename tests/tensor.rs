@@ -207,14 +207,14 @@ fn reshape_round_trip() {
 fn transpose_twice() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
-    let t = Tensor::rand(vec![rows, cols]);
+    let t = Tensor::rand([rows, cols]);
     assert_eq!(t.transpose().transpose(), t);
 }
 #[test]
 fn transpose_does_swap_cols_and_rows() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
-    let t = Tensor::rand(vec![rows, cols]);
+    let t = Tensor::rand([rows, cols]);
     assert_eq!(t.rows(), t.transpose().cols());
     assert_eq!(t.cols(), t.transpose().rows());
 }
@@ -222,13 +222,43 @@ fn transpose_does_swap_cols_and_rows() {
 fn transpose_does_swap_data() {
     let rows = rand::random_range(1..10);
     let cols = rand::random_range(1..10);
-    let t0 = Tensor::rand(vec![rows, cols]);
+    let t0 = Tensor::rand([rows, cols]);
     let t1 = t0.transpose();
     for i in 0..rows {
         for j in 0..cols {
             assert_eq!(t0.get(vec![i, j]), t1.get(vec![j, i]));
         }
     }
+}
+#[test]
+fn permute_2d_is_transpose() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols]);
+    assert_eq!(t.permute(&[1, 0]), t.transpose());
+}
+#[test]
+fn permute_does_swap_data() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let height = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols, height]);
+    let p = t.permute(&[2, 0, 1]);
+    for a in 0..height {
+        for b in 0..rows {
+            for c in 0..cols {
+                assert_eq!(p.get([a, b, c]), t.get([b, c, a]));
+            }
+        }
+    }
+}
+#[test]
+#[should_panic(expected = "axes")]
+fn permute_duplicate_panic() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols]);
+    t.permute(&[0, 0]); //panic
 }
 //--------------
 //----MATMUL----
