@@ -13,8 +13,6 @@
 //!
 //! Many operations are still stuck in 2D only for now
 
-use std::ops::Shl;
-
 use rand::RngExt;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -367,8 +365,55 @@ impl Tensor {
                 }
             }
         }
-        //------- you can reopen tour eyes now -------
+        //------- you can reopen your eyes now -------
         Tensor::from_vec(data, [n * out_h * out_w, c * k * k])
+    }
+    pub fn col2im(&self, image_shape: &[usize], k: usize) -> Tensor {
+        let [n, c, h, w] = image_shape[..] else {
+            panic!("col2im: expected [N, C, H, W], got {:?}", image_shape);
+        };
+        assert!(
+            k <= h && k <= w,
+            "col2im: kernel {} bigger than image {}x{}",
+            k,
+            h,
+            w
+        );
+        let out_h = h - k + 1;
+        let out_w = w - k + 1;
+        assert_eq!(
+            self.shape,
+            [n * out_h * out_w, c * k * k],
+            "col2im: expected shape [n·out_h·out_w, c·k·k] got {:?}",
+            self.shape
+        );
+        let mut grad = Tensor::fill(image_shape, 0.0);
+        //-------/!\ lot of for loop NO NOT AGAIN/!\-------
+        // group 1: one row of the output matrix per kernel position
+        let mut i = 0;
+        for image in 0..n {
+            for out_row in 0..out_h {
+                for out_col in 0..out_w {
+                    // group 2: read every pixel under the kernel
+                    for channel in 0..c {
+                        for k_row in 0..k {
+                            for k_col in 0..k {
+                                let mut pixel_grad =
+                                    grad.get([image, channel, out_row + k_row, out_col + k_col]);
+                                pixel_grad += self.data[i];
+                                grad.set(
+                                    [image, channel, out_row + k_row, out_col + k_col],
+                                    pixel_grad,
+                                );
+                                i += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        //------- you can reopen your eyes now (thats a promise, its the last one)-------
+        grad
     }
     pub fn softmax_rows(&self) -> Tensor {
         let mut out = self.clone();

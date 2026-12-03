@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{MatMul, Permute};
+use crate::ops::mat::{Im2Col, MatMul, Permute};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -85,6 +85,9 @@ impl Var {
     pub fn mean_axis(&self, axis: usize) -> Var {
         let size = self.data().shape()[axis];
         self.sum_axis(axis).scale(1.0 / size as f32)
+    }
+    pub fn im2col(&self, k: usize) -> Var {
+        Var::apply(Rc::new(Im2Col { k }), &[self])
     }
     pub fn permute(&self, axis: &[usize]) -> Var {
         let axis = axis.to_vec();

@@ -487,6 +487,50 @@ fn no_grad_restores_graph_after() {
     loss.backward();
     assert_eq!(*x.grad(), Tensor::fill(shape, 3.0))
 }
+
+#[test]
+fn col2im_counts_patches() {
+    // a gradient of ones: every pixel receives the number of patches it appears in
+    // (corners: 1 patch, edges: 2, center: 4)
+    let grad_out = Tensor::fill([4, 9], 1.0);
+    #[rustfmt::skip]
+    let expected = Tensor::from_vec(
+        vec![
+            1.0, 2.0, 2.0, 1.0,
+            2.0, 4.0, 4.0, 2.0,
+            2.0, 4.0, 4.0, 2.0,
+            1.0, 2.0, 2.0, 1.0,
+        ],
+        [1, 1, 4, 4],
+    );
+    assert_eq!(grad_out.col2im(&[1, 1, 4, 4], 3), expected);
+}
+
+#[test]
+fn col2im_keeps_total_sum() {
+    let n = rand::random_range(1..4);
+    let c = rand::random_range(1..4);
+    let height = rand::random_range(3..8);
+    let width = rand::random_range(3..8);
+    let k = rand::random_range(1..4);
+    let rows = n * (height - k + 1) * (width - k + 1);
+    let grad_out = Tensor::rand([rows, c * k * k]);
+    let grad_in = grad_out.col2im(&[n, c, height, width], k);
+    assert_eq!(grad_in.shape(), [n, c, height, width]);
+    assert!(
+        (grad_in.sum() - grad_out.sum()).abs() < 1e-3,
+        "{} vs {}",
+        grad_in.sum(),
+        grad_out.sum()
+    );
+}
+#[test]
+#[should_panic(expected = "col2im")]
+fn col2im_wrong_grad_shape_panics() {
+    // [1, 1, 4, 4] with k = 3 expects a [4, 9] gradient
+    Tensor::fill([4, 8], 1.0).col2im(&[1, 1, 4, 4], 3);
+}
+
 #[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example

@@ -33,13 +33,16 @@ impl Op for Permute {
     }
 }
 
-pub struct Im2Col;
+pub struct Im2Col {
+    pub k: usize,
+}
 
 impl Op for Im2Col {
     fn forward(&self, data: &[&Tensor]) -> Tensor {
-        todo!()
+        assert_eq!(data.len(), 1);
+        data[0].im2col(self.k)
     }
-    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, output: &Tensor) -> Vec<Tensor> {
-        todo!()
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        vec![grad_out.col2im(inputs[0].shape(), self.k)]
     }
 }
