@@ -989,25 +989,29 @@ fn add_row_size_check() {
     assert_eq!(t.rows(), r.rows());
 }
 #[test]
-#[should_panic]
+#[should_panic(expected = "broadcast")]
 fn add_row_to_many_lines() {
     let rows = rand::random_range(2..10);
     let cols = rand::random_range(2..10);
     let t = Tensor::rand(vec![rows, cols]);
-    let mut row_lines=rand::random_range(2..10);
-    while row_lines==rows{
-        row_lines=rand::random_range(2..10);
+    let mut row_lines = rand::random_range(2..10);
+    while row_lines == rows {
+        row_lines = rand::random_range(2..10);
     }
     let row = Tensor::rand(vec![row_lines, cols]);
     let _r = t.add(&row); //should panic
 }
 #[test]
-#[should_panic]
+#[should_panic(expected = "broadcast")]
 fn add_row_to_many_cols() {
-    let rows = rand::random_range(1..10);
-    let cols = rand::random_range(1..10);
+    let rows = rand::random_range(2..10);
+    let cols = rand::random_range(2..10);
     let t = Tensor::rand(vec![rows, cols]);
-    let row = Tensor::rand(vec![1, cols + 1]);
+    let mut row_cols = rand::random_range(2..10);
+    while row_cols == cols {
+        row_cols = rand::random_range(2..10);
+    }
+    let row = Tensor::rand(vec![rows, row_cols]);
     let _r = t.add(&row); //should panic
 }
 #[test]

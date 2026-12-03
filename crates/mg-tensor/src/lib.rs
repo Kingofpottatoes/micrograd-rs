@@ -226,13 +226,47 @@ impl Tensor {
     }
     pub fn transpose(&self) -> Tensor {
         assert_eq!(self.ndim(), 2, "transpose: {:?} isnt 2D", self.shape);
-        let mut trans = Tensor::fill(vec![self.cols(), self.rows()], 0.0);
-        for i in 0..self.rows() {
-            for j in 0..self.cols() {
-                trans.set([j, i], self.get([i, j]));
+        self.permute(&[1, 0])
+    }
+    pub fn permute(&self, axes: &[usize]) -> Tensor {
+        assert_eq!(
+            axes.len(),
+            self.ndim(),
+            "axes are not in the same Dim than self. {:?},{:?}",
+            axes,
+            self.shape
+        );
+        let mut sorted = axes.to_vec();
+        sorted.sort();
+        assert_eq!(
+            sorted,
+            (0..self.ndim()).collect::<Vec<usize>>(),
+            "axes have equivalent values/ out of bound value. {:?},{:?}",
+            axes,
+            self.shape
+        );
+        let input_strides: Vec<usize> = (0..axes.len())
+            .map(|d| self.shape[d + 1..].iter().product::<usize>())
+            .collect();
+        let output_shape: Vec<usize> = (0..axes.len()).map(|i| self.shape[axes[i]]).collect();
+        let output_strides: Vec<usize> = (0..axes.len())
+            .map(|d| output_shape[d + 1..].iter().product::<usize>())
+            .collect();
+        let read_strides: Vec<usize> = (0..axes.len()).map(|i| input_strides[axes[i]]).collect();
+        let n = output_shape.iter().product::<usize>();
+        let mut data = Vec::with_capacity(n);
+        for k in 0..n {
+            let mut idx = 0;
+            for d in 0..output_shape.len() {
+                let coord = (k / output_strides[d]) % output_shape[d];
+                idx += coord * read_strides[d]
             }
+            data.push(self.data[idx]);
         }
-        trans
+        Tensor {
+            data,
+            shape: output_shape,
+        }
     }
     pub fn sum_axis(&self, axis: usize) -> Tensor {
         assert!(
