@@ -3,6 +3,7 @@ mod common;
 use common::check_grad;
 use micrograd_rs::autograd::Var;
 use micrograd_rs::tensor::Tensor;
+use rand::seq::SliceRandom;
 
 #[test]
 fn tanh_grad() {
@@ -415,6 +416,27 @@ fn sum_to_shape_cases() {
     assert_eq!(grad.sum_to_shape(&[2, 3]), grad);
 }
 //END OF AI GENERATED SECTION
+#[test]
+fn permute_grad() {
+    let ndim = rand::random_range(1..5);
+    let shape: Vec<usize> = (0..ndim).map(|_| rand::random_range(1..5)).collect();
+    let t = Tensor::rand(shape);
+    let mut axes: Vec<usize> = (0..ndim).collect();
+    axes.shuffle(&mut rand::rng());
+    let w = Var::new(Tensor::rand(
+        (0..axes.len())
+            .map(|i| t.shape()[axes[i]])
+            .collect::<Vec<usize>>(),
+    ));
+    let error = check_grad(|p| p.permute(&axes).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "max error: {} shape={:?}, axes ={:?}",
+        error,
+        t.shape(),
+        axes
+    );
+}
 #[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example

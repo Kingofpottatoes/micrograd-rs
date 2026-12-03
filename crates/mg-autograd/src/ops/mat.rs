@@ -15,3 +15,20 @@ impl Op for MatMul {
         vec![da, db]
     }
 }
+
+pub struct Permute {
+    pub axis: Vec<usize>,
+}
+impl Op for Permute {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        assert_eq!(data.len(), 1);
+        data[0].permute(&self.axis)
+    }
+    fn backward(&self, _inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        let mut inv = vec![0; self.axis.len()];
+        for (i, &a) in self.axis.iter().enumerate() {
+            inv[a] = i;
+        }
+        vec![grad_out.permute(&inv)]
+    }
+}
