@@ -1,7 +1,7 @@
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
     autograd::Var,
-    nn::{Conv2d, Flatten, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
+    nn::{Conv2d, Flatten, Linear, MaxPool2d, Module, Relu, Sequential, Sigmoid, Tanh},
     tensor::Tensor,
 };
 
@@ -149,6 +149,44 @@ fn flatten_hand_computed() {
         [2, 8],
     );
     assert_eq!(*Flatten.forward(&x).data(), expected);
+}
+#[test]
+fn max_pool2d_layer_hand_computed() {
+    // same 4x4 example as the tensor test, through the layer and a backward pass
+    #[rustfmt::skip]
+    let x = Var::new(Tensor::from_vec(
+        vec![
+            1.0, 3.0,  2.0, 0.0,
+            5.0, 2.0,  1.0, 4.0,
+
+            0.0, 7.0,  9.0, 3.0,
+            1.0, 2.0,  6.0, 8.0,
+        ],
+        [1, 1, 4, 4],
+    ));
+    let pool = MaxPool2d::new(2);
+    let out = pool.forward(&x);
+    assert_eq!(
+        *out.data(),
+        Tensor::from_vec(vec![5.0, 4.0, 7.0, 9.0], [1, 1, 2, 2])
+    );
+
+    // weight each output so every winner gets a different gradient: a = 1, b = 2, c = 3, d = 4
+    let w = Var::new(Tensor::from_vec(vec![1.0, 2.0, 3.0, 4.0], [1, 1, 2, 2]));
+    out.mul_elem(&w).sum().backward();
+    // only the winners (5, 4, 7, 9) receive a gradient, the losers stay at 0
+    #[rustfmt::skip]
+    let expected_grad = Tensor::from_vec(
+        vec![
+            0.0, 0.0,  0.0, 0.0,
+            1.0, 0.0,  0.0, 2.0,
+
+            0.0, 3.0,  4.0, 0.0,
+            0.0, 0.0,  0.0, 0.0,
+        ],
+        [1, 1, 4, 4],
+    );
+    assert_eq!(*x.grad(), expected_grad);
 }
 //AI GENERATED TEST END
 #[test]

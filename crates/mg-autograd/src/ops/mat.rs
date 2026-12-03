@@ -58,3 +58,22 @@ impl Op for Reshape {
         vec![grad_out.clone().reshape(inputs[0].shape())]
     }
 }
+
+pub struct MaxPool2d {
+    pub p: usize,
+}
+impl Op for MaxPool2d {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        assert_eq!(data.len(), 1);
+        data[0].max_pool2d_with_indices(self.p).0
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        let (_, indices) = inputs[0].max_pool2d_with_indices(self.p);
+        let mut grad = vec![0.0; inputs[0].data().len()];
+        for (i, &winner) in indices.iter().enumerate() {
+            grad[winner] += grad_out.data()[i];
+        }
+        vec![Tensor::from_vec(grad, inputs[0].shape())]
+    }
+}

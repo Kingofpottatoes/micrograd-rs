@@ -573,7 +573,28 @@ fn conv_with_im2col_grad() {
         w.data()
     );
 }
+#[test]
+fn max_pool2d_grad_check() {
+    let p = rand::random_range(1..4);
+    let n = rand::random_range(1..4);
+    let c = rand::random_range(1..4);
+    let height = rand::random_range(p..8);
+    let width = rand::random_range(p..8);
+    let w = Var::new(Tensor::rand([n, c, height / p, width / p]));
 
+    let total = n * c * height * width;
+    let mut values: Vec<f32> = (0..total).map(|v| v as f32 * 0.1).collect();
+    values.shuffle(&mut rand::rng());
+    let t = Tensor::from_vec(values, [n, c, height, width]);
+
+    let error = check_grad(|x| x.max_pool2d(p).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "max error: {} (shape:{:?},p:{p})",
+        error,
+        t.shape()
+    );
+}
 #[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example

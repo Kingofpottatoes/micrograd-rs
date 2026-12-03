@@ -211,3 +211,21 @@ impl Module for Flatten {
         vec![]
     }
 }
+
+pub struct MaxPool2d {
+    p: usize,
+}
+impl MaxPool2d {
+    pub fn new(p: usize) -> MaxPool2d {
+        MaxPool2d { p }
+    }
+}
+
+impl Module for MaxPool2d {
+    fn forward(&self, x: &Var) -> Var {
+        x.max_pool2d(self.p)
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![]
+    }
+}

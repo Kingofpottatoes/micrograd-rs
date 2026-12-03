@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{Im2Col, MatMul, Permute, Reshape};
+use crate::ops::mat::{Im2Col, MatMul, MaxPool2d, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -96,6 +96,9 @@ impl Var {
     pub fn permute(&self, axis: &[usize]) -> Var {
         let axis = axis.to_vec();
         Var::apply(Rc::new(Permute { axis }), &[self])
+    }
+    pub fn max_pool2d(&self, p: usize) -> Var {
+        Var::apply(Rc::new(MaxPool2d { p }), &[self])
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {
