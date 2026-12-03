@@ -530,6 +530,49 @@ fn col2im_wrong_grad_shape_panics() {
     // [1, 1, 4, 4] with k = 3 expects a [4, 9] gradient
     Tensor::fill([4, 8], 1.0).col2im(&[1, 1, 4, 4], 3);
 }
+#[test]
+fn im2col_grad() {
+    let n = rand::random_range(1..3);
+    let c = rand::random_range(1..3);
+    let height = rand::random_range(3..6);
+    let width = rand::random_range(3..6);
+    let k = rand::random_range(1..4);
+    let t = Tensor::rand([n, c, height, width]);
+
+    let out_shape = [n * (height - k + 1) * (width - k + 1), c * k * k];
+    let w = Var::new(Tensor::rand(out_shape));
+
+    let error = check_grad(|p| p.im2col(k).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "grad of broadcast input: error {} for {:?} with {:?}",
+        error,
+        t,
+        w.data()
+    );
+}
+
+#[test]
+fn conv_with_im2col_grad() {
+    let height = rand::random_range(3..6);
+    let width = rand::random_range(3..6);
+    let k = rand::random_range(1..4);
+    let c_in = rand::random_range(1..3);
+    let c_out = rand::random_range(1..4);
+    let image = Var::new(Tensor::rand([1, c_in, height, width]));
+    let kernels = Tensor::rand([c_in * k * k, c_out]);
+    let rows = (height - k + 1) * (width - k + 1);
+    let w = Var::new(Tensor::rand([rows, c_out]));
+    let error = check_grad(|p| image.im2col(k).matmul(p).mul_elem(&w).sum(), &kernels);
+    assert!(
+        error < 1e-2,
+        "grad of broadcast input: error {} for {:?} kernel: {:?} with {:?}",
+        error,
+        image.data(),
+        kernels,
+        w.data()
+    );
+}
 
 #[test]
 fn one_cycle() {
