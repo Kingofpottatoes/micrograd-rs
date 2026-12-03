@@ -208,12 +208,12 @@ pub fn plot_image_grid(
     colormap: ColorMap,
     path: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let scale = 4;
     let gap = 4;
     let shape = images.shape();
     let [n, h, w] = shape[..] else {
         return Err(format!("expected [N, H, W], got {:?}", shape).into());
     };
+    let scale = (96 / h.max(w)).max(4);
     if n == 0 {
         return Err("expected N!=0 , got N==0 no images to plot".into());
     }
