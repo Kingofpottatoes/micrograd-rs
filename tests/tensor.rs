@@ -290,7 +290,6 @@ fn im2col_hand_computed() {
     );
     assert_eq!(image.im2col(3), expected);
 }
-
 #[test]
 fn im2col_then_matmul_is_convolution() {
     // same image, vertical edge kernel: every output should be 27
@@ -332,6 +331,93 @@ fn im2col_kernel_too_big_panics() {
 #[should_panic(expected = "im2col")]
 fn im2col_wrong_ndim_panics() {
     Tensor::rand([4, 4]).im2col(3);
+}
+
+#[test]
+fn max_pool2d_hand_computed() {
+    // the 4x4 example, as [N=1, C=1, H=4, W=4]
+    #[rustfmt::skip]
+    let x = Tensor::from_vec(
+        vec![
+            1.0, 3.0,  2.0, 0.0,
+            5.0, 2.0,  1.0, 4.0,
+
+            0.0, 7.0,  9.0, 3.0,
+            1.0, 2.0,  6.0, 8.0,
+        ],
+        [1, 1, 4, 4],
+    );
+    let (out, indices) = x.max_pool2d_with_indices(2);
+    // max of each 2x2 square
+    assert_eq!(
+        out,
+        Tensor::from_vec(vec![5.0, 4.0, 7.0, 9.0], [1, 1, 2, 2])
+    );
+    // flat index = row * 4 + col: 5 at (1,0), 4 at (1,3), 7 at (2,1), 9 at (2,2)
+    assert_eq!(indices, vec![4, 7, 9, 10]);
+}
+
+#[test]
+fn max_pool2d_non_square_hand_computed() {
+    // 2 rows, 6 columns: catches swapped height / width
+    #[rustfmt::skip]
+    let x = Tensor::from_vec(
+        vec![
+            1.0, 2.0,  3.0, 4.0,  5.0, 6.0,
+            7.0, 8.0,  9.0, 1.0,  2.0, 0.0,
+        ],
+        [1, 1, 2, 6],
+    );
+    let (out, indices) = x.max_pool2d_with_indices(2);
+    // squares: [1 2 7 8] -> 8, [3 4 9 1] -> 9, [5 6 2 0] -> 6
+    assert_eq!(out, Tensor::from_vec(vec![8.0, 9.0, 6.0], [1, 1, 1, 3]));
+    // flat index = row * 6 + col: 8 at (1,1), 9 at (1,2), 6 at (0,5)
+    assert_eq!(indices, vec![7, 8, 5]);
+}
+
+#[test]
+fn max_pool2d_channels_hand_computed() {
+    // 2 channels of 2x2: each channel is pooled on its own
+    #[rustfmt::skip]
+    let x = Tensor::from_vec(
+        vec![
+            // channel 0
+            1.0, 2.0,
+            3.0, 4.0,
+            // channel 1
+            8.0, 7.0,
+            6.0, 5.0,
+        ],
+        [1, 2, 2, 2],
+    );
+    let (out, indices) = x.max_pool2d_with_indices(2);
+    // channel 0 -> 4 (index 3), channel 1 -> 8 (index 4, first value of channel 1)
+    assert_eq!(out, Tensor::from_vec(vec![4.0, 8.0], [1, 2, 1, 1]));
+    assert_eq!(indices, vec![3, 4]);
+}
+
+#[test]
+fn max_pool2d_odd_size_drops_last_row_and_col() {
+    // 3x3 with p = 2: only one full square, the last row and column are ignored
+    #[rustfmt::skip]
+    let x = Tensor::from_vec(
+        vec![
+            0.0, 1.0, 2.0,
+            3.0, 4.0, 5.0,
+            6.0, 7.0, 8.0,
+        ],
+        [1, 1, 3, 3],
+    );
+    let (out, indices) = x.max_pool2d_with_indices(2);
+    // square [0 1 3 4] -> 4 at (1,1) = index 4; 5, 7, 8 are never seen
+    assert_eq!(out, Tensor::from_vec(vec![4.0], [1, 1, 1, 1]));
+    assert_eq!(indices, vec![4]);
+}
+
+#[test]
+#[should_panic(expected = "max_pool2d")]
+fn max_pool2d_zero_size_panics() {
+    Tensor::fill([1, 1, 4, 4], 1.0).max_pool2d_with_indices(0);
 }
 //END OF AI GENERATED SECTION
 //REWRITE PLANNED

@@ -415,6 +415,44 @@ impl Tensor {
         //------- you can reopen your eyes now (thats a promise, its the last one)-------
         grad
     }
+    pub fn max_pool2d_with_indices(&self, p: usize) -> (Tensor, Vec<usize>) {
+        let [n, c, h, w] = self.shape[..] else {
+            panic!("max_pool2d: expected [N, C, H, W], got {:?}", self.shape);
+        };
+        assert!(
+            p >= 1 && p <= h && p <= w,
+            "max_pool2d: wrong value for p :{}",
+            p
+        );
+        let out_h = h / p;
+        let out_w = w / p;
+        let mut data = Vec::new();
+        let mut indices = Vec::new();
+        for image in 0..n {
+            for channel in 0..c {
+                for out_row in 0..out_h {
+                    for out_col in 0..out_w {
+                        let mut best_value = f32::NEG_INFINITY;
+                        let mut best_index = 0;
+                        for dr in 0..p {
+                            for dc in 0..p {
+                                let row = out_row * p + dr;
+                                let col = out_col * p + dc;
+                                let flattened_index = ((image * c + channel) * h + row) * w + col;
+                                if self.data[flattened_index] > best_value {
+                                    best_value = self.data[flattened_index];
+                                    best_index = flattened_index;
+                                }
+                            }
+                        }
+                        data.push(best_value);
+                        indices.push(best_index);
+                    }
+                }
+            }
+        }
+        (Tensor::from_vec(data, [n, c, out_h, out_w]), indices)
+    }
     pub fn softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
         for row in out.data.chunks_mut(*self.shape.last().unwrap()) {
