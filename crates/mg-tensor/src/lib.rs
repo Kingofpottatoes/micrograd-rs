@@ -234,40 +234,6 @@ impl Tensor {
         }
         trans
     }
-    pub fn add_row(&self, row: &Tensor) -> Tensor {
-        assert_eq!(self.ndim(), 2, "add_row: {:?} isnt 2D", self.shape);
-        assert_eq!(row.rows(), 1, "add_row: {:?} is not 1 row", row.shape);
-        assert_eq!(
-            row.cols(),
-            self.cols(),
-            "add_row: {:?} cols is not {}",
-            row.shape,
-            self.cols()
-        );
-        let mut data = Vec::new();
-        for i in 0..self.rows() {
-            for j in 0..self.cols() {
-                data.push(self.data[i * self.cols() + j] + row.data[j]);
-            }
-        }
-        Tensor {
-            data,
-            shape: vec![self.rows(), self.cols()],
-        }
-    }
-    pub fn sum_rows(&self) -> Tensor {
-        assert_eq!(self.ndim(), 2, "sum_rows: {:?} isnt 2D", self.shape);
-        let mut data = vec![0.0; self.cols()];
-        for row in self.data.chunks(self.cols()) {
-            for (acc, &x) in data.iter_mut().zip(row) {
-                *acc += x;
-            }
-        }
-        Tensor {
-            data,
-            shape: vec![1, self.cols()],
-        }
-    }
     pub fn sum_axis(&self, axis: usize) -> Tensor {
         assert!(
             axis < self.ndim(),
