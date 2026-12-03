@@ -1,7 +1,7 @@
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
     autograd::Var,
-    nn::{Flatten,Conv2d, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
+    nn::{Conv2d, Flatten, Linear, Module, Relu, Sequential, Sigmoid, Tanh},
     tensor::Tensor,
 };
 

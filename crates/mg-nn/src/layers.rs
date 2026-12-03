@@ -203,9 +203,9 @@ pub struct Flatten;
 
 impl Module for Flatten {
     fn forward(&self, x: &Var) -> Var {
-        let n =x.data().shape()[0];
-        let rest=x.data().shape()[1..].iter().product::<usize>();
-        x.reshape(&[n,rest])
+        let n = x.data().shape()[0];
+        let rest = x.data().shape()[1..].iter().product::<usize>();
+        x.reshape(&[n, rest])
     }
     fn parameters(&self) -> Vec<Var> {
         vec![]

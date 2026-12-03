@@ -27,6 +27,11 @@ path = "examples/mnist/train.rs"
 required-features = ["viz"]
 
 [[example]]
+name="mnist_train_cnn"
+path="examples/mnist/train_cnn.rs"
+required-features = ["viz"]
+
+[[example]]
 name = "mnist_test"
 path = "examples/mnist/test.rs"
 
