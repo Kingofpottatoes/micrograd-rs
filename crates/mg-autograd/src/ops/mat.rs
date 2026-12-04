@@ -42,7 +42,7 @@ impl Op for Im2Col {
         data[0].im2col(self.k, 1)
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
-        vec![grad_out.col2im(inputs[0].shape(), self.k)]
+        vec![grad_out.col2im(inputs[0].shape(), self.k, 1)]
     }
 }
 

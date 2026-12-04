@@ -331,10 +331,7 @@ impl Tensor {
         }
     }
     pub fn im2col(&self, k: usize, stride: usize) -> Tensor {
-        assert!(
-            stride >= 1,
-            "im2col: we do not support null or negative strides"
-        );
+        assert!(stride >= 1, "im2col: stride must be at least one");
         let [n, c, h, w] = self.shape[..] else {
             panic!("im2col: expected [N, C, H, W], got {:?}", self.shape);
         };
@@ -372,7 +369,8 @@ impl Tensor {
         //------- you can reopen your eyes now -------
         Tensor::from_vec(data, [n * out_h * out_w, c * k * k])
     }
-    pub fn col2im(&self, image_shape: &[usize], k: usize) -> Tensor {
+    pub fn col2im(&self, image_shape: &[usize], k: usize, stride: usize) -> Tensor {
+        assert!(stride >= 1, "col2im: stride must be at least one");
         let [n, c, h, w] = image_shape[..] else {
             panic!("col2im: expected [N, C, H, W], got {:?}", image_shape);
         };
@@ -383,8 +381,8 @@ impl Tensor {
             h,
             w
         );
-        let out_h = h - k + 1;
-        let out_w = w - k + 1;
+        let out_h = (h - k) / stride + 1;
+        let out_w = (w - k) / stride + 1;
         assert_eq!(
             self.shape,
             [n * out_h * out_w, c * k * k],
@@ -402,11 +400,20 @@ impl Tensor {
                     for channel in 0..c {
                         for k_row in 0..k {
                             for k_col in 0..k {
-                                let mut pixel_grad =
-                                    grad.get([image, channel, out_row + k_row, out_col + k_col]);
+                                let mut pixel_grad = grad.get([
+                                    image,
+                                    channel,
+                                    out_row * stride + k_row,
+                                    out_col * stride + k_col,
+                                ]);
                                 pixel_grad += self.data[i];
                                 grad.set(
-                                    [image, channel, out_row + k_row, out_col + k_col],
+                                    [
+                                        image,
+                                        channel,
+                                        out_row * stride + k_row,
+                                        out_col * stride + k_col,
+                                    ],
                                     pixel_grad,
                                 );
                                 i += 1;

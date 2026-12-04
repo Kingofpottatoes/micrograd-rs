@@ -332,6 +332,11 @@ fn im2col_kernel_too_big_panics() {
 fn im2col_wrong_ndim_panics() {
     Tensor::rand([4, 4]).im2col(3, 1);
 }
+#[test]
+#[should_panic(expected = "im2col")]
+fn im2col_strides_zero_panic() {
+    Tensor::rand([4, 4]).im2col(2, 0);
+}
 
 #[test]
 fn max_pool2d_hand_computed() {

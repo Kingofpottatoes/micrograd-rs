@@ -503,7 +503,7 @@ fn col2im_counts_patches() {
         ],
         [1, 1, 4, 4],
     );
-    assert_eq!(grad_out.col2im(&[1, 1, 4, 4], 3), expected);
+    assert_eq!(grad_out.col2im(&[1, 1, 4, 4], 3, 1), expected);
 }
 
 #[test]
@@ -515,7 +515,7 @@ fn col2im_keeps_total_sum() {
     let k = rand::random_range(1..4);
     let rows = n * (height - k + 1) * (width - k + 1);
     let grad_out = Tensor::rand([rows, c * k * k]);
-    let grad_in = grad_out.col2im(&[n, c, height, width], k);
+    let grad_in = grad_out.col2im(&[n, c, height, width], k, 1);
     assert_eq!(grad_in.shape(), [n, c, height, width]);
     assert!(
         (grad_in.sum() - grad_out.sum()).abs() < 1e-3,
@@ -528,7 +528,7 @@ fn col2im_keeps_total_sum() {
 #[should_panic(expected = "col2im")]
 fn col2im_wrong_grad_shape_panics() {
     // [1, 1, 4, 4] with k = 3 expects a [4, 9] gradient
-    Tensor::fill([4, 8], 1.0).col2im(&[1, 1, 4, 4], 3);
+    Tensor::fill([4, 8], 1.0).col2im(&[1, 1, 4, 4], 3, 1);
 }
 #[test]
 fn im2col_grad() {
