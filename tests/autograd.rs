@@ -537,13 +537,13 @@ fn im2col_grad() {
     let height = rand::random_range(3..6);
     let width = rand::random_range(3..6);
     let k = rand::random_range(1..4);
-    let stride=rand::random_range(1..3);
+    let stride = rand::random_range(1..3);
     let t = Tensor::rand([n, c, height, width]);
 
     let out_shape = [n * (height - k + 1) * (width - k + 1), c * k * k];
     let w = Var::new(Tensor::rand(out_shape));
 
-    let error = check_grad(|p| p.im2col(k,stride).mul_elem(&w).sum(), &t);
+    let error = check_grad(|p| p.im2col(k, stride).mul_elem(&w).sum(), &t);
     assert!(
         error < 1e-2,
         "grad of broadcast input: error {} for {:?} with {:?}",
@@ -564,7 +564,10 @@ fn conv_with_im2col_grad() {
     let kernels = Tensor::rand([c_in * k * k, c_out]);
     let rows = (height - k + 1) * (width - k + 1);
     let w = Var::new(Tensor::rand([rows, c_out]));
-    let error = check_grad(|p| image.im2col(k,1).matmul(p).mul_elem(&w).sum(), &kernels);
+    let error = check_grad(
+        |p| image.im2col(k, 1).matmul(p).mul_elem(&w).sum(),
+        &kernels,
+    );
     assert!(
         error < 1e-2,
         "grad of broadcast input: error {} for {:?} kernel: {:?} with {:?}",

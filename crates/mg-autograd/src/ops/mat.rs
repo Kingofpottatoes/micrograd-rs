@@ -35,7 +35,7 @@ impl Op for Permute {
 
 pub struct Im2Col {
     pub k: usize,
-    pub stride:usize
+    pub stride: usize,
 }
 impl Op for Im2Col {
     fn forward(&self, data: &[&Tensor]) -> Tensor {

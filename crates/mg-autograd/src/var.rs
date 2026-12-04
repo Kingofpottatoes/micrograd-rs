@@ -90,8 +90,8 @@ impl Var {
         let size = self.data().shape()[axis];
         self.sum_axis(axis).scale(1.0 / size as f32)
     }
-    pub fn im2col(&self, k: usize,stride:usize) -> Var {
-        Var::apply(Rc::new(Im2Col { k ,stride}), &[self])
+    pub fn im2col(&self, k: usize, stride: usize) -> Var {
+        Var::apply(Rc::new(Im2Col { k, stride }), &[self])
     }
     pub fn permute(&self, axis: &[usize]) -> Var {
         let axis = axis.to_vec();
