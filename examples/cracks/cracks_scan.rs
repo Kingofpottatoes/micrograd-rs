@@ -22,7 +22,7 @@ fn main() {
     let height=height as usize;
     let width=width as usize;
     model.load("models/cracks.safetensors").unwrap();
-    let output = scan(&model,&Tensor::from_vec(test_images, [1,1,height,width]),32,16,1);
+    let output = scan(&model,&Tensor::from_vec(test_images, [1,1,height,width]),32,4,1);
     let rows=output.shape()[0];
     let cols=output.shape()[1];
     plot_heatmap(&output.reshape([1,rows,cols]), ColorMap::Diverging, "plot_results/heatmap_cracks.png").unwrap();
