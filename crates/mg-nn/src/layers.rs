@@ -160,10 +160,15 @@ pub struct Conv2d {
     b: Var,       //should be in [1,C_out]
     k: usize,     //kernel size
     c_out: usize, //number of filters
+    stride:usize,
 }
 impl Conv2d {
+    pub fn stride(mut self, stride: usize) -> Conv2d {
+        self.stride = stride;
+        self
+    }
     pub fn new(c_in: usize, c_out: usize, k: usize) -> Conv2d {
-        Conv2d::with_init(c_in, c_out, k, Init::He)
+        Conv2d::with_init(c_in, c_out, k,Init::He)
     }
     pub fn with_init(c_in: usize, c_out: usize, k: usize, init: Init) -> Conv2d {
         let fan_in = c_in * k * k;
@@ -171,7 +176,7 @@ impl Conv2d {
         let limits = init.limit(fan_in, fan_out);
         let w = Var::new(Tensor::rand([c_in * k * k, c_out]).scale(limits));
         let b = Var::new(Tensor::fill([1, c_out], 0.0));
-        Conv2d { w, b, k, c_out }
+        Conv2d { w, b, k, c_out, stride:1 }
     }
 }
 
@@ -180,9 +185,9 @@ impl Module for Conv2d {
         let [n, _, height, width] = x.data().shape()[..] else {
             panic!("Conv2D: expected [N, C, H, W], got …")
         };
-        let out_h = height - self.k + 1;
-        let out_w = width - self.k + 1;
-        x.im2col(self.k)
+        let out_h = (height - self.k) / self.stride + 1;
+        let out_w =(width - self.k) / self.stride + 1;
+        x.im2col(self.k,self.stride)
             .matmul(&self.w)
             .add(&self.b)
             .reshape(&[n, out_h, out_w, self.c_out])

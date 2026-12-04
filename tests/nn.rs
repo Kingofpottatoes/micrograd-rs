@@ -37,7 +37,7 @@ fn conv2d_vertical_edge_hand_computed() {
         [1, 1, 4, 4],
     ));
     // 1 input channel, 1 filter, 3x3 kernel
-    let conv = Conv2d::new(1, 1, 3);
+    let conv = Conv2d::new(1, 1, 3).stride(1);
     // vertical edge kernel (-1 0 1 on each row), flattened to [C_in*K*K, C_out] = [9, 1]
     conv.parameters()[0].set_data(Tensor::from_vec([-1.0, 0.0, 1.0].repeat(3), [9, 1]));
     // (-1*0 + 0*0 + 1*9) * 3 rows = 27 at every position, bias is 0
@@ -52,7 +52,7 @@ fn conv2d_two_filters_with_bias_hand_computed() {
         [1, 1, 4, 4],
     ));
     // 1 input channel, 2 filters, 3x3 kernel
-    let conv = Conv2d::new(1, 2, 3);
+    let conv = Conv2d::new(1, 2, 3).stride(1);
     // weight [9, 2]: column 0 = vertical edge kernel, column 1 = all ones
     #[rustfmt::skip]
     let weight = Tensor::from_vec(
@@ -114,7 +114,7 @@ fn conv2d_1x1_mixes_channels_hand_computed() {
         [2, 2, 2, 2],
     ));
     // 1x1 kernel: each output pixel = 1 * channel 0 + 10 * channel 1
-    let conv = Conv2d::new(2, 1, 1);
+    let conv = Conv2d::new(2, 1, 1).stride(1);
     conv.parameters()[0].set_data(Tensor::from_vec(vec![1.0, 10.0], [2, 1]));
     // image 0: 1 + 50 = 51, 2 + 60 = 62, 3 + 70 = 73, 4 + 80 = 84
     // image 1: 0 + 10 = 10 everywhere

@@ -17,7 +17,7 @@ fn main() {
     let n_epochs: i32 = 3; //how many time model see all the data
     let mut losses = Vec::new();
     let model = Sequential::new(vec![
-        Box::new(Conv2d::new(1, 8, 3)),
+        Box::new(Conv2d::new(1, 8, 3).stride(1)),
         Box::new(Relu),
         Box::new(MaxPool2d::new(2)),
         Box::new(Flatten),

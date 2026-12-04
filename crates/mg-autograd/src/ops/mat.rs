@@ -35,14 +35,15 @@ impl Op for Permute {
 
 pub struct Im2Col {
     pub k: usize,
+    pub stride:usize
 }
 impl Op for Im2Col {
     fn forward(&self, data: &[&Tensor]) -> Tensor {
         assert_eq!(data.len(), 1);
-        data[0].im2col(self.k, 1)
+        data[0].im2col(self.k, self.stride)
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
-        vec![grad_out.col2im(inputs[0].shape(), self.k, 1)]
+        vec![grad_out.col2im(inputs[0].shape(), self.k, self.stride)]
     }
 }
 
