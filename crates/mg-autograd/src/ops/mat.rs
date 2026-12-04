@@ -39,7 +39,7 @@ pub struct Im2Col {
 impl Op for Im2Col {
     fn forward(&self, data: &[&Tensor]) -> Tensor {
         assert_eq!(data.len(), 1);
-        data[0].im2col(self.k)
+        data[0].im2col(self.k, 1)
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         vec![grad_out.col2im(inputs[0].shape(), self.k)]

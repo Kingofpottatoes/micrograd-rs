@@ -288,14 +288,14 @@ fn im2col_hand_computed() {
         ],
         [4, 9],
     );
-    assert_eq!(image.im2col(3), expected);
+    assert_eq!(image.im2col(3, 1), expected);
 }
 #[test]
 fn im2col_then_matmul_is_convolution() {
     // same image, vertical edge kernel: every output should be 27
     let image = Tensor::from_vec([0.0, 0.0, 9.0, 9.0].repeat(4), [1, 1, 4, 4]);
     let kernel = Tensor::from_vec([-1.0, 0.0, 1.0].repeat(3), [9, 1]);
-    let out = image.im2col(3).matmul(&kernel);
+    let out = image.im2col(3, 1).matmul(&kernel);
     assert_eq!(out, Tensor::fill([4, 1], 27.0));
 }
 
@@ -307,7 +307,7 @@ fn im2col_shape() {
     let h = rand::random_range(3..8);
     let w = rand::random_range(3..8);
     let k = rand::random_range(1..4);
-    let cols = Tensor::rand([n, c, h, w]).im2col(k);
+    let cols = Tensor::rand([n, c, h, w]).im2col(k, 1);
     let expected_shape = [n * (h - k + 1) * (w - k + 1), c * k * k];
     assert_eq!(
         cols.shape(),
@@ -324,13 +324,13 @@ fn im2col_shape() {
 #[test]
 #[should_panic(expected = "im2col")]
 fn im2col_kernel_too_big_panics() {
-    Tensor::rand([1, 1, 2, 2]).im2col(3);
+    Tensor::rand([1, 1, 2, 2]).im2col(3, 1);
 }
 
 #[test]
 #[should_panic(expected = "im2col")]
 fn im2col_wrong_ndim_panics() {
-    Tensor::rand([4, 4]).im2col(3);
+    Tensor::rand([4, 4]).im2col(3, 1);
 }
 
 #[test]

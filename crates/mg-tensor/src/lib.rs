@@ -330,7 +330,11 @@ impl Tensor {
             shape: self.shape.clone(),
         }
     }
-    pub fn im2col(&self, k: usize) -> Tensor {
+    pub fn im2col(&self, k: usize, stride: usize) -> Tensor {
+        assert!(
+            stride >= 1,
+            "im2col: we do not support null or negative strides"
+        );
         let [n, c, h, w] = self.shape[..] else {
             panic!("im2col: expected [N, C, H, W], got {:?}", self.shape);
         };
@@ -341,8 +345,8 @@ impl Tensor {
             h,
             w
         );
-        let out_h = h - k + 1;
-        let out_w = w - k + 1;
+        let out_h = (h - k) / stride + 1;
+        let out_w = (w - k) / stride + 1;
         let mut data = Vec::new();
         //-------/!\ lot of for loop /!\-------
         // group 1: one row of the output matrix per kernel position
@@ -356,8 +360,8 @@ impl Tensor {
                                 data.push(self.get([
                                     image,
                                     channel,
-                                    out_row + k_row,
-                                    out_col + k_col,
+                                    out_row * stride + k_row,
+                                    out_col * stride + k_col,
                                 ]));
                             }
                         }

@@ -84,8 +84,8 @@ fn main() {
         matrix[t][p] += 1;
     }
     let rappel = matrix[1][1] as f32 / (matrix[1][1] + matrix[1][0]) as f32;
-    let accuracy = matrix[1][1] as f32 / (matrix[1][1] + matrix[1][0]) as f32;
-    println!("rappel: {rappel} accuracy: {accuracy}");
+    let precision = matrix[1][1] as f32 / (matrix[1][1] + matrix[0][1]) as f32;
+    println!("rappel: {rappel} precision: {precision}");
     plot_loss(&losses, "plot_results/losses_cracks.png").unwrap();
     plot_weights(
         &model.parameters()[0].data(),
