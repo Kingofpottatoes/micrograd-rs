@@ -45,6 +45,11 @@ name = "cracks_train"
 path = "examples/cracks/cracks_train.rs"
 required-features = ["viz"]
 
+[[example]]
+name = "cracks_scan"
+path = "examples/cracks/cracks_scan.rs"
+required-features = ["viz"]
+
 [dev-dependencies]
 image = "0.25.10"
 safetensors = "0.8.0"

@@ -269,3 +269,60 @@ pub fn plot_image_grid(
     root.present()?;
     Ok(())
 }
+
+pub fn plot_heatmap(images: &Tensor,
+    colormap: ColorMap,
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let gap = 4;
+    let shape = images.shape();
+    let [n, h, w] = shape[..] else {
+        return Err(format!("expected [N, H, W], got {:?}", shape).into());
+    };
+    let scale = (96 / h.max(w)).max(4);
+    if n == 0 {
+        return Err("expected N!=0 , got N==0 no images to plot".into());
+    }
+    let cols = (n as f32).sqrt().ceil() as usize;
+    let rows = n.div_ceil(cols);
+
+    let cell_w = w * scale + gap;
+    let cell_h = h * scale + gap;
+
+    let canvas_size = (cols * cell_w, rows * cell_h);
+
+    let root =
+        BitMapBackend::new(path, (canvas_size.0 as u32, canvas_size.1 as u32)).into_drawing_area();
+    root.fill(&WHITE)?;
+
+    for (k, img) in images.data().chunks(h * w).enumerate() {
+        let x0 = (k % cols) * cell_w;
+        let y0 = (k / cols) * cell_h;
+        for r in 0..h {
+            for c in 0..w {
+                let v = img[r * w + c];
+                let color = match colormap {
+                    ColorMap::Diverging => {
+                        if v >= 0.0 {
+                            let x = (255.0 * (1.0 - v)) as u8;
+                            RGBColor(255, x, x)
+                        } else {
+                            let x = (255.0 * (1.0 + v)) as u8;
+                            RGBColor(x, x, 255)
+                        }
+                    }
+                    ColorMap::Gray => {
+                        let g = (255.0 * v) as u8;
+                        RGBColor(g, g, g)
+                    }
+                };
+                let corner1 = ((x0 + c * scale) as i32, (y0 + r * scale) as i32);
+                let corner2 = ((x0 + (c + 1) * scale) as i32, (y0 + (r + 1) * scale) as i32);
+                root.draw(&Rectangle::new([corner1, corner2], color.filled()))?;
+            }
+        }
+    }
+
+    root.present()?;
+    Ok(())
+}
