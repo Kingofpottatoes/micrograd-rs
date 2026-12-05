@@ -37,3 +37,39 @@ pub fn accuracy(preds: &[usize], truth: &[usize]) -> f32 {
     }
     valid as f32 / n as f32
 }
+
+pub fn confusion_matrix(preds: &[usize], truths: &[usize], n_classes: usize) -> Vec<Vec<usize>> {
+    assert_eq!(
+        preds.len(),
+        truths.len(),
+        "confuson: you dont have the same number of prediction and truth table"
+    );
+    let mut m = vec![vec![0; n_classes]; n_classes];
+    for (&pred, &truth) in preds.iter().zip(truths.iter()) {
+        assert!(
+            pred <= n_classes,
+            "confuson:a prediction is out of the classes selection"
+        );
+        m[truth][pred] += 1;
+    }
+    m
+}
+///return 0 if there is no true example of the class
+pub fn recall(matrix: &[Vec<usize>], class: usize) -> f32 {
+    assert!(class < matrix.len(), "recall: class is out of matrix");
+    let line = &matrix[class];
+    let sum: usize = line.iter().sum();
+    if sum == 0 {
+        return 0.0;
+    }
+    matrix[class][class] as f32 / sum as f32
+}
+///return 0 if model never predict this class
+pub fn precision(matrix: &[Vec<usize>], class: usize) -> f32 {
+    assert!(class < matrix.len(), "precision: class is out of matrix");
+    let sum: usize = matrix.iter().map(|row| row[class]).sum();
+    if sum == 0 {
+        return 0.0;
+    }
+    matrix[class][class] as f32 / sum as f32
+}

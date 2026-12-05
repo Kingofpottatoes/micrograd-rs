@@ -1,3 +1,4 @@
+use mg_nn::metrics::{confusion_matrix, precision, recall};
 use mg_tensor::{manual_seed, with_rng};
 use micrograd_rs::data::images::load_folder;
 use micrograd_rs::nn::metrics::predict_with_threshold;
@@ -55,13 +56,10 @@ fn main() {
             .count();
         let accuracy = corrects as f32 / (truth.len()) as f32;
         println!("global acuracy : {accuracy}");
-        let mut matrix = [[0, 0], [0, 0]];
-        for (&p, &t) in pred.iter().zip(truth.iter()) {
-            matrix[t][p] += 1;
-        }
-        let rappel = matrix[1][1] as f32 / (matrix[1][1] + matrix[1][0]) as f32;
-        let precision = matrix[1][1] as f32 / (matrix[1][1] + matrix[0][1]) as f32;
-        println!("rappel: {rappel} precision: {precision}");
+        let matrix = confusion_matrix(&pred, &truth, 2);
+        let recall = recall(&matrix, 1);
+        let precision = precision(&matrix, 1);
+        println!("recall: {recall} precision: {precision}");
     }
     println!("{:?}", start.elapsed());
 

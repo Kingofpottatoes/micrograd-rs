@@ -5,8 +5,8 @@ use micrograd_rs::prelude::*;
 fn main() {
     let start = std::time::Instant::now();
     let (width, height) = image::image_dimensions("data/cracks_better_res/rgb/001.jpg").unwrap();
-    let width = (width as f32 * (32 as f32 / 227 as f32)) as u32;
-    let height = (height as f32 * (32 as f32 / 227 as f32)) as u32;
+    let width = (width as f32 * (32_f32 / 227_f32)) as u32;
+    let height = (height as f32 * (32_f32 / 227_f32)) as u32;
     let test_images =
         load_gray_resize("data/cracks_better_res/rgb/001.jpg", width, height).unwrap();
     let model = Sequential::new(vec![
