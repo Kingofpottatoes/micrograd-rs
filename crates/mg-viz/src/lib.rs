@@ -279,7 +279,7 @@ pub fn plot_heatmap(images: &Tensor,
     let [n, h, w] = shape[..] else {
         return Err(format!("expected [N, H, W], got {:?}", shape).into());
     };
-    let scale = (96 / h.max(w)).max(4);
+    let scale = (384 / h.max(w)).max(4);
     if n == 0 {
         return Err("expected N!=0 , got N==0 no images to plot".into());
     }

@@ -26,6 +26,8 @@ I wanted to build some projects involving AI, and I learned many things about th
 - 97% accuracy on MNIST with an MLP 784 → 128 → 10, 3 epochs, from scratch
 ![Loss curve](showcase/losses_mnst.png)
 ![Weights](showcase/weights.png)
+
+- Crack detection : recall: 0.98878646 precision: 0.9807217
  
 ## How to use it
  
@@ -89,6 +91,9 @@ cargo run --release --example xor
 cargo run --release --example three_class --features viz
 cargo run --release --example mnist_train --features viz
 cargo run --release --example mnist_test
+cargo run --release --example cracks_train --feature viz
+cargo run --release --example cracks_eval --feature viz
+cargo run --release --example cracks_scan --feature viz
 ```
  
 The MNIST examples need the data in `data/mnist`.
@@ -101,6 +106,11 @@ Download these files from https://ossci-datasets.s3.amazonaws.com/mnist/:
 Then run `gunzip data/mnist/*.gz`.
  
 You need to run `mnist_train` before `mnist_test`, otherwise there is no model to load.
+
+The cracks examples need the data in `data/cracks`.
+Download the data set from : https://data.mendeley.com/datasets/5y9wdsg2zt/2
+
+(thanks to them for the data set)
  
 ## Organisation
  

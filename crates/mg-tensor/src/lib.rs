@@ -10,8 +10,6 @@
 //! - its **shape** to reconstruct how data is organized
 //!
 //! No gradients here, see `mg-autograd` for that
-//!
-//! Many operations are still stuck in 2D only for now
 
 use std::cell::{RefCell};
 

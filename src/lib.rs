@@ -51,11 +51,11 @@
 //!     loss.backward();
 //!     sgd.step();
 //!     if i % 300 == 0 {
-//!         println!("{i}: loss:{}", loss.data().get(vec![0, 0]));
+//!         println!("{i}: loss:{}", loss.data().get([0, 0]));
 //!     }
 //! }
 //! let output = model.forward(&xor);
-//! let loss = bce_loss(&output, &target).data().get(vec![0, 0]);
+//! let loss = bce_loss(&output, &target).data().get([0, 0]);
 //! assert!(loss < first_loss);
 //! println!("loss:{}", loss);
 //! for i in 0..4 {
