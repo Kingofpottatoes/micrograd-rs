@@ -3,6 +3,7 @@ use micrograd_rs::data::images::load_folder;
 use micrograd_rs::prelude::*;
 use micrograd_rs::visualizer::{ plot_weights};
 use rand::seq::SliceRandom;
+use mg_tensor::with_rng;
 
 fn main() {
     std::fs::create_dir_all("plot_results").unwrap();
@@ -11,7 +12,7 @@ fn main() {
     let (images, labels, class_names) = load_folder("data/cracks", 32).unwrap();
     let n = labels.len();
     let mut indices: Vec<usize> = (0..n).collect();
-    indices.shuffle(&mut rand::rng());
+    with_rng(|rng| indices.shuffle(rng));
     let (_, test_idx) = indices.split_at(n * 8 / 10);
     let test_images = images.select_rows(test_idx);
     let test_labels = test_idx.iter().map(|&i| labels[i]).collect::<Vec<usize>>();

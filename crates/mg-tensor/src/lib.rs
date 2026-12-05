@@ -13,8 +13,20 @@
 //!
 //! Many operations are still stuck in 2D only for now
 
-use rand::RngExt;
+use std::cell::{RefCell};
 
+use rand::{RngExt, SeedableRng, rngs::StdRng};
+
+thread_local! {
+    static GLOBAL_RNG: RefCell<StdRng> =  RefCell::new(StdRng::from_rng(&mut rand::rng())) ;
+}
+pub fn manual_seed(seed:u64){
+    let rng =StdRng::seed_from_u64(seed);
+    GLOBAL_RNG.set(rng);
+}
+pub fn with_rng<R>(f: impl FnOnce(&mut StdRng) -> R) -> R {
+    GLOBAL_RNG.with_borrow_mut(f)
+}
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tensor {
     data: Vec<f32>,
@@ -82,11 +94,13 @@ impl Tensor {
     }
     pub fn rand(shape: impl Into<Vec<usize>>) -> Tensor {
         let shape = shape.into();
-        let mut data = Vec::new();
-        let mut rng = rand::rng();
-        for _ in 0..shape.iter().product() {
-            data.push(rng.random_range(-1.0..1.0));
-        }
+        let data =GLOBAL_RNG.with_borrow_mut(|rng| {
+            let mut data=Vec::new();
+            for _ in 0..shape.iter().product(){
+                data.push(rng.random_range(-1.0..1.0));
+            }
+            data
+        });
         Tensor::from_vec(data, shape)
     }
     pub fn flat_index(&self, indices: impl AsRef<[usize]>) -> usize {

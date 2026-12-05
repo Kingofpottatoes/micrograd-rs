@@ -1,4 +1,4 @@
-use mg_tensor::Tensor;
+use mg_tensor::{Tensor,with_rng};
 use rand::seq::SliceRandom;
 pub mod images;
 pub mod mnist;
@@ -45,7 +45,7 @@ impl DataLoader {
     }
     pub fn shuffled_indices(&self) -> Vec<usize> {
         let mut indices: Vec<usize> = (0..self.inputs.rows()).collect();
-        indices.shuffle(&mut rand::rng());
+        with_rng(|rng| indices.shuffle(rng));
 
         indices
     }
