@@ -26,7 +26,7 @@ fn main() {
         test_images.shape()
     );
     let dataloader = DataLoader::new(train_images, train_labels, 2, 64);
-    let n_epochs: i32 = 3; //how many time model see all the data
+    let n_epochs: i32 = 1; //how many time model see all the data
     let mut losses = Vec::new();
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3)),

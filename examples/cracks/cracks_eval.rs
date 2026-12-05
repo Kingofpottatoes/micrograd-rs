@@ -3,9 +3,10 @@ use micrograd_rs::data::images::load_folder;
 use micrograd_rs::prelude::*;
 use micrograd_rs::visualizer::{ plot_weights};
 use rand::seq::SliceRandom;
-use mg_tensor::with_rng;
+use mg_tensor::{manual_seed, with_rng};
 
 fn main() {
+    manual_seed(0);
     std::fs::create_dir_all("plot_results").unwrap();
     std::fs::create_dir_all("models").unwrap();
     let start = std::time::Instant::now();
@@ -43,7 +44,7 @@ fn main() {
                 .select_rows(&batch_idx)
                 .reshape([end - start, 1, 32, 32]);
             let output = no_grad(|| model.forward(&Var::new(batch)));
-            pred.extend(predict_with_threshold(&output.data(), 1, threshold));
+            pred.extend(predict_with_threshold(&output.data().softmax_rows(), 1, threshold));
         }
         let truth = test_labels.clone();
         let corrects = pred

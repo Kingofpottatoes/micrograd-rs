@@ -223,14 +223,13 @@ impl Tensor {
             self.shape,
             other.shape
         );
-        let mut data = Vec::new();
+        let mut data:Vec<f32> = vec![0.0;self.rows()*other.cols()];
         for i in 0..self.rows() {
-            for j in 0..other.cols() {
-                let mut sum: f32 = 0.0;
-                for k in 0..self.cols() {
-                    sum += self.data[k + self.cols() * i] * other.data[k * other.cols() + j];
+            for k in 0..self.cols() {
+                let value=self.data[i*self.cols() + k];
+                for j in 0..other.cols() {
+                    data[i*other.cols()+j] += value*other.data[k*other.cols()+j];
                 }
-                data.push(sum);
             }
         }
         Tensor {
