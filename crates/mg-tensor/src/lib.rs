@@ -92,7 +92,7 @@ impl Tensor {
     }
     pub fn rand(shape: impl Into<Vec<usize>>) -> Tensor {
         let shape = shape.into();
-        let data =GLOBAL_RNG.with_borrow_mut(|rng| {
+        let data =with_rng(|rng| {
             let mut data=Vec::new();
             for _ in 0..shape.iter().product(){
                 data.push(rng.random_range(-1.0..1.0));
@@ -355,7 +355,7 @@ impl Tensor {
         );
         let out_h = (h - k) / stride + 1;
         let out_w = (w - k) / stride + 1;
-        let mut data = Vec::new();
+        let mut data = Vec::with_capacity(n*out_h*out_w*c*k*k);
         //-------/!\ lot of for loop /!\-------
         // group 1: one row of the output matrix per kernel position
         for image in 0..n {
@@ -365,12 +365,8 @@ impl Tensor {
                     for channel in 0..c {
                         for k_row in 0..k {
                             for k_col in 0..k {
-                                data.push(self.get([
-                                    image,
-                                    channel,
-                                    out_row * stride + k_row,
-                                    out_col * stride + k_col,
-                                ]));
+                                let flattened_index = ((image * c + channel) * h + (out_row*stride +k_row)) * w + (out_col*stride + k_col);
+                                data.push(self.data[flattened_index]);
                             }
                         }
                     }
@@ -411,22 +407,12 @@ impl Tensor {
                     for channel in 0..c {
                         for k_row in 0..k {
                             for k_col in 0..k {
-                                let mut pixel_grad = grad.get([
-                                    image,
-                                    channel,
-                                    out_row * stride + k_row,
-                                    out_col * stride + k_col,
-                                ]);
+                                let flattened_index = ((image * c + channel) * h + (out_row*stride +k_row)) * w + (out_col*stride + k_col);
+                                let mut pixel_grad = grad.data[
+                                    flattened_index
+                                ];
                                 pixel_grad += self.data[i];
-                                grad.set(
-                                    [
-                                        image,
-                                        channel,
-                                        out_row * stride + k_row,
-                                        out_col * stride + k_col,
-                                    ],
-                                    pixel_grad,
-                                );
+                                grad.data[flattened_index]=pixel_grad;
                                 i += 1;
                             }
                         }
