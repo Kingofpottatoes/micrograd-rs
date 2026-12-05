@@ -1,6 +1,8 @@
+use mg_nn::metrics::{confusion_matrix, recall};
 use mg_tensor::{manual_seed, with_rng};
 use micrograd_rs::data::DataLoader;
 use micrograd_rs::data::images::load_folder;
+use micrograd_rs::nn::metrics::precision;
 use micrograd_rs::prelude::*;
 use micrograd_rs::visualizer::{plot_loss, plot_weights};
 use rand::seq::SliceRandom;
@@ -81,13 +83,10 @@ fn main() {
         .count();
     let accuracy = corrects as f32 / (truth.len()) as f32;
     println!("global acuracy : {accuracy}");
-    let mut matrix = [[0, 0], [0, 0]];
-    for (&p, &t) in pred.iter().zip(truth.iter()) {
-        matrix[t][p] += 1;
-    }
-    let rappel = matrix[1][1] as f32 / (matrix[1][1] + matrix[1][0]) as f32;
-    let precision = matrix[1][1] as f32 / (matrix[1][1] + matrix[0][1]) as f32;
-    println!("rappel: {rappel} precision: {precision}");
+    let matrix = confusion_matrix(&pred, &truth, 2);
+    let recall = recall(&matrix, 1);
+    let precision = precision(&matrix, 1);
+    println!("recall: {recall} precision: {precision}");
     plot_loss(&losses, "plot_results/losses_cracks.png").unwrap();
     plot_weights(
         &model.parameters()[0].data(),
