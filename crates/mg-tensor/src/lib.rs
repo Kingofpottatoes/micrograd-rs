@@ -11,15 +11,15 @@
 //!
 //! No gradients here, see `mg-autograd` for that
 
-use std::cell::{RefCell};
+use std::cell::RefCell;
 
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 thread_local! {
     static GLOBAL_RNG: RefCell<StdRng> =  RefCell::new(StdRng::from_rng(&mut rand::rng())) ;
 }
-pub fn manual_seed(seed:u64){
-    let rng =StdRng::seed_from_u64(seed);
+pub fn manual_seed(seed: u64) {
+    let rng = StdRng::seed_from_u64(seed);
     GLOBAL_RNG.set(rng);
 }
 pub fn with_rng<R>(f: impl FnOnce(&mut StdRng) -> R) -> R {
@@ -92,9 +92,9 @@ impl Tensor {
     }
     pub fn rand(shape: impl Into<Vec<usize>>) -> Tensor {
         let shape = shape.into();
-        let data =with_rng(|rng| {
-            let mut data=Vec::new();
-            for _ in 0..shape.iter().product(){
+        let data = with_rng(|rng| {
+            let mut data = Vec::new();
+            for _ in 0..shape.iter().product() {
                 data.push(rng.random_range(-1.0..1.0));
             }
             data
@@ -212,32 +212,72 @@ impl Tensor {
         result.reshape(shape)
     }
     pub fn matmul(&self, other: &Tensor) -> Tensor {
-        assert_eq!(self.ndim(), 2, "matmul: {:?} isnt 2D", self.shape);
-        assert_eq!(other.ndim(), 2, "matmul: {:?} isnt 2D", other.shape);
-        assert_eq!(
-            self.cols(),
-            other.rows(),
-            "matmul shape mismatch: {:?} x {:?}",
+        assert!(
+            self.ndim() >= 2 && other.ndim() >= 2,
+            "matmul shape mismatch, should have at least 2 dimensions: {:?} x {:?}",
             self.shape,
             other.shape
         );
-        let mut data:Vec<f32> = vec![0.0;self.rows()*other.cols()];
-        for i in 0..self.rows() {
-            for k in 0..self.cols() {
-                let value=self.data[i*self.cols() + k];
-                for j in 0..other.cols() {
-                    data[i*other.cols()+j] += value*other.data[k*other.cols()+j];
+        let size_a = self.shape.len();
+        let size_b = other.shape.len();
+        let m = self.shape[size_a - 2];
+        //common dimension
+        let k = self.shape[size_a - 1];
+        let k2 = other.shape[size_b - 2];
+        let n = other.shape[size_b - 1];
+        let batch_a = self.shape[..size_a - 2].to_vec();
+        let batch_b = other.shape[..size_b - 2].to_vec();
+        assert_eq!(
+            k, k2,
+            "matmul shape mismatch: {:?} x {:?}",
+            self.shape, other.shape
+        );
+        let mut out_batch = Tensor::broadcast_shape(&batch_a, &batch_b);
+        let n_batch = out_batch.iter().product::<usize>();
+        let strides_a = Tensor::broadcast_strides(&batch_a, &out_batch);
+        let strides_b = Tensor::broadcast_strides(&batch_b, &out_batch);
+        let out_strides: Vec<usize> = (0..out_batch.len())
+            .map(|d| out_batch[d + 1..].iter().product())
+            .collect();
+        let block_a = m * k;
+        let block_b = k * n;
+        let block_c = m * n;
+        //result storage:
+        let mut c_data: Vec<f32> = vec![0.0; n_batch * block_c];
+        for lot in 0..n_batch {
+            let mut lot_a = 0;
+            let mut lot_b = 0;
+            for d in 0..out_batch.len() {
+                let coord = (lot / out_strides[d]) % out_batch[d];
+                lot_a += coord * strides_a[d];
+                lot_b += coord * strides_b[d];
+            }
+            let start_a = lot_a * block_a;
+            let start_b = lot_b * block_b;
+            let start_c = lot * block_c;
+            for i in 0..m {
+                for kk in 0..k {
+                    let value = self.data[start_a + i * k + kk];
+                    for j in 0..n {
+                        c_data[start_c + i * n + j] += value * other.data[start_b + kk * n + j]
+                    }
                 }
             }
         }
+        out_batch.extend([m, n]);
         Tensor {
-            data,
-            shape: vec![self.rows(), other.cols()],
+            data: c_data,
+            shape: out_batch,
         }
     }
     pub fn transpose(&self) -> Tensor {
-        assert_eq!(self.ndim(), 2, "transpose: {:?} isnt 2D", self.shape);
-        self.permute(&[1, 0])
+        let size = self.shape.len();
+        let mut axes: Vec<usize> = (0..size).collect();
+        assert!(size >= 2, "transpose: need at least 2D");
+        let tmp = size - 2;
+        axes[size - 2] = size - 1;
+        axes[size - 1] = tmp;
+        self.permute(&axes)
     }
     pub fn permute(&self, axes: &[usize]) -> Tensor {
         assert_eq!(
@@ -355,7 +395,7 @@ impl Tensor {
         );
         let out_h = (h - k) / stride + 1;
         let out_w = (w - k) / stride + 1;
-        let mut data = Vec::with_capacity(n*out_h*out_w*c*k*k);
+        let mut data = Vec::with_capacity(n * out_h * out_w * c * k * k);
         //-------/!\ lot of for loop /!\-------
         // group 1: one row of the output matrix per kernel position
         for image in 0..n {
@@ -365,7 +405,9 @@ impl Tensor {
                     for channel in 0..c {
                         for k_row in 0..k {
                             for k_col in 0..k {
-                                let flattened_index = ((image * c + channel) * h + (out_row*stride +k_row)) * w + (out_col*stride + k_col);
+                                let flattened_index =
+                                    ((image * c + channel) * h + (out_row * stride + k_row)) * w
+                                        + (out_col * stride + k_col);
                                 data.push(self.data[flattened_index]);
                             }
                         }
@@ -407,12 +449,12 @@ impl Tensor {
                     for channel in 0..c {
                         for k_row in 0..k {
                             for k_col in 0..k {
-                                let flattened_index = ((image * c + channel) * h + (out_row*stride +k_row)) * w + (out_col*stride + k_col);
-                                let mut pixel_grad = grad.data[
-                                    flattened_index
-                                ];
+                                let flattened_index =
+                                    ((image * c + channel) * h + (out_row * stride + k_row)) * w
+                                        + (out_col * stride + k_col);
+                                let mut pixel_grad = grad.data[flattened_index];
                                 pixel_grad += self.data[i];
-                                grad.data[flattened_index]=pixel_grad;
+                                grad.data[flattened_index] = pixel_grad;
                                 i += 1;
                             }
                         }

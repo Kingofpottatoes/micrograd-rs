@@ -10,8 +10,8 @@ impl Op for MatMul {
     }
     fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
         assert_eq!(inputs.len(), 2);
-        let da = grad_out.matmul(&inputs[1].transpose());
-        let db = inputs[0].transpose().matmul(grad_out);
+        let da = (grad_out.matmul(&inputs[1].transpose())).sum_to_shape(inputs[0].shape());
+        let db = (inputs[0].transpose().matmul(grad_out)).sum_to_shape(inputs[1].shape());
         vec![da, db]
     }
 }
