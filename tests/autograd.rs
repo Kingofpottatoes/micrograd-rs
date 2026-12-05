@@ -540,7 +540,10 @@ fn im2col_grad() {
     let stride = rand::random_range(1..3);
     let t = Tensor::rand([n, c, height, width]);
 
-    let out_shape = [n * (height - k + 1) * (width - k + 1), c * k * k];
+    let out_shape = [
+        n * ((height - k) / stride + 1) * ((width - k) / stride + 1),
+        c * k * k,
+    ];
     let w = Var::new(Tensor::rand(out_shape));
 
     let error = check_grad(|p| p.im2col(k, stride).mul_elem(&w).sum(), &t);
