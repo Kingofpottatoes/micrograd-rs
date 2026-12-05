@@ -1,9 +1,9 @@
+use mg_tensor::{manual_seed, with_rng};
 use micrograd_rs::data::DataLoader;
 use micrograd_rs::data::images::load_folder;
 use micrograd_rs::prelude::*;
 use micrograd_rs::visualizer::{plot_loss, plot_weights};
 use rand::seq::SliceRandom;
-use mg_tensor::{manual_seed, with_rng};
 
 fn main() {
     manual_seed(0);

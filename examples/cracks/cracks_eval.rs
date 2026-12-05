@@ -1,9 +1,9 @@
-use micrograd_rs::nn::metrics::predict_with_threshold;
-use micrograd_rs::data::images::load_folder;
-use micrograd_rs::prelude::*;
-use micrograd_rs::visualizer::{ plot_weights};
-use rand::seq::SliceRandom;
 use mg_tensor::{manual_seed, with_rng};
+use micrograd_rs::data::images::load_folder;
+use micrograd_rs::nn::metrics::predict_with_threshold;
+use micrograd_rs::prelude::*;
+use micrograd_rs::visualizer::plot_weights;
+use rand::seq::SliceRandom;
 
 fn main() {
     manual_seed(0);
@@ -18,11 +18,8 @@ fn main() {
     let test_images = images.select_rows(test_idx);
     let test_labels = test_idx.iter().map(|&i| labels[i]).collect::<Vec<usize>>();
     println!("classes: {:?}", class_names);
-    println!(
-        "test: {:?}",
-        test_images.shape()
-    );
-    let thresholds=vec![0.5, 0.4, 0.3, 0.2, 0.1];
+    println!("test: {:?}", test_images.shape());
+    let thresholds = vec![0.5, 0.4, 0.3, 0.2, 0.1];
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3)),
         Box::new(Relu),
@@ -34,7 +31,7 @@ fn main() {
         Box::new(Linear::new(16 * 6 * 6, 2)),
     ]);
     model.load("models/cracks.safetensors").unwrap();
-    for threshold in thresholds{
+    for threshold in thresholds {
         let n_test = test_images.shape()[0];
         let mut pred = Vec::new();
         for start in (0..n_test).step_by(1000) {
@@ -44,7 +41,11 @@ fn main() {
                 .select_rows(&batch_idx)
                 .reshape([end - start, 1, 32, 32]);
             let output = no_grad(|| model.forward(&Var::new(batch)));
-            pred.extend(predict_with_threshold(&output.data().softmax_rows(), 1, threshold));
+            pred.extend(predict_with_threshold(
+                &output.data().softmax_rows(),
+                1,
+                threshold,
+            ));
         }
         let truth = test_labels.clone();
         let corrects = pred

@@ -270,7 +270,8 @@ pub fn plot_image_grid(
     Ok(())
 }
 
-pub fn plot_heatmap(images: &Tensor,
+pub fn plot_heatmap(
+    images: &Tensor,
     colormap: ColorMap,
     path: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {

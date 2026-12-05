@@ -17,7 +17,7 @@ pub mod data;
 pub mod io;
 mod layers;
 pub mod loss;
+pub mod metrics;
 pub mod optimizer;
 pub mod vision;
-pub mod metrics;
 pub use layers::*;

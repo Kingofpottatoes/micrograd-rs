@@ -181,7 +181,7 @@ fn build_topo(node: &Var, visited: &mut HashSet<*const RefCell<VarData>>, topo: 
 }
 
 pub fn no_grad<R>(f: impl FnOnce() -> R) -> R {
-    let start_value=GRAD_ENABLED.get();
+    let start_value = GRAD_ENABLED.get();
     GRAD_ENABLED.set(false);
     let result = f();
     GRAD_ENABLED.set(start_value);

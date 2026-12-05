@@ -1,4 +1,4 @@
-use mg_tensor::{Tensor,with_rng};
+use mg_tensor::{Tensor, with_rng};
 use rand::seq::SliceRandom;
 pub mod images;
 pub mod mnist;
