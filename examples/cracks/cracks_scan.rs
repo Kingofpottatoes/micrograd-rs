@@ -1,5 +1,5 @@
 use mg_nn::{data::images::load_gray_resize, vision::scan};
-use mg_viz::{ColorMap, plot_heatmap};
+use mg_viz::{ColorMap, plot_heatmap, plot_overlay};
 use micrograd_rs::prelude::*;
 
 fn main() {
@@ -22,9 +22,10 @@ fn main() {
     let height = height as usize;
     let width = width as usize;
     model.load("models/cracks.safetensors").unwrap();
+    let image = Tensor::from_vec(test_images, [height, width]);
     let output = scan(
         &model,
-        &Tensor::from_vec(test_images, [1, 1, height, width]),
+        &image.clone().reshape([1, 1, height, width]),
         32,
         4,
         1,
@@ -32,9 +33,18 @@ fn main() {
     let rows = output.shape()[0];
     let cols = output.shape()[1];
     plot_heatmap(
-        &output.reshape([1, rows, cols]),
+        &output.clone().reshape([1, rows, cols]),
         ColorMap::Diverging,
         "plot_results/heatmap_cracks.png",
+    )
+    .unwrap();
+    plot_overlay(
+        &image,
+        &output,
+        32,
+        4,
+        0.4,
+        "plot_results/heatmap_cracks_overlay.png",
     )
     .unwrap();
     println!("{:?}", start.elapsed());

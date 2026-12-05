@@ -307,3 +307,66 @@ fn draw_grid(
     root.present()?;
     Ok(())
 }
+
+pub fn plot_overlay(
+    image: &Tensor,
+    heatmap: &Tensor,
+    size: usize,
+    stride: usize,
+    alpha: f64,
+    path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if image.ndim() != 2 || heatmap.ndim() != 2 {
+        return Err("plot_overlay: can only plot 2D".into());
+    }
+    let rows = heatmap.rows();
+    let cols = heatmap.cols();
+    let h = image.rows();
+    let w = image.cols();
+    if h < size {
+        return Err(format!("plot_overlay: h:{h} should be >=  size {size}").into());
+    }
+    if w < size {
+        return Err(format!("plot_overlay: w:{w} should be >=  size {size}").into());
+    }
+    if stride == 0 {
+        return Err("plot_overlay:stride should be n".into());
+    }
+    if rows != (h - size) / stride + 1 {
+        return Err(format!(
+            "plot_overlay: wrong row size between heatmap and image {h},{size},{stride}"
+        )
+        .into());
+    }
+    if cols != (w - size) / stride + 1 {
+        return Err(format!(
+            "plot_overlay: wrong cols size between heatmap and image {w},{size},{stride}"
+        )
+        .into());
+    }
+
+    let root = BitMapBackend::new(path, (w as u32, h as u32)).into_drawing_area();
+    root.fill(&WHITE)?;
+    for r in 0..h {
+        for c in 0..w {
+            let v = image.data()[r * w + c];
+            let g = (255.0 * v) as u8;
+            let color = RGBColor(g, g, g);
+            root.draw_pixel((c as i32, r as i32), &color)?;
+        }
+    }
+    let offset = (size - stride) / 2;
+    for i in 0..rows {
+        for j in 0..cols {
+            let p = heatmap.data()[i * cols + j] as f64;
+            let x = (j * stride + offset) as i32;
+            let y = (i * stride + offset) as i32;
+            let corner1 = (x, y);
+            let corner2 = (x + stride as i32, y + stride as i32);
+            let color = RED.mix(alpha * p);
+            root.draw(&Rectangle::new([corner1, corner2], color.filled()))?;
+        }
+    }
+    root.present()?;
+    Ok(())
+}
