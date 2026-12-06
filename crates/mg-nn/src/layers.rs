@@ -318,3 +318,63 @@ impl Module for Dropout {
         self.training.set(false)
     }
 }
+
+
+pub struct BatchNorm2d {
+    pub gamma:Var,
+    pub beta:Var,
+    pub eps:f32,
+    pub running_mean:Var,
+    pub running_var:Var,
+    pub momentum:f32,
+    pub training:Cell<bool>,
+}
+impl BatchNorm2d {
+    pub fn new(c:usize) -> BatchNorm2d  {
+        BatchNorm2d { gamma: Var::new(Tensor::fill([1,c,1,1], 1.0)),
+                    beta: Var::new(Tensor::fill([1,c,1,1],0.0)) , eps: 1e-5,
+                    running_mean:Var::new(Tensor::fill([1,c,1,1],0.0)),
+                    running_var:Var::new(Tensor::fill([1,c,1,1],1.0)),
+                    momentum:0.1,
+                    training:Cell::new(true)
+                    }
+    }
+}
+impl Module for BatchNorm2d {
+    fn forward(&self, x: &Var) -> Var {
+        let (mean,var)=if self.training.get(){
+            let mean=x.mean_axis(0).mean_axis(2).mean_axis(3);
+            let centered=x.sub(&mean);
+            let var=centered.pow(2.0).mean_axis(0).mean_axis(2).mean_axis(3);
+            let new_running_mean=self.running_mean.data().scale(1.0-self.momentum).add(&mean.data().scale(self.momentum));
+            self.running_mean.set_data(new_running_mean);
+            let new_running_var=self.running_var.data().scale(1.0-self.momentum).add(&var.data().scale(self.momentum));
+            self.running_var.set_data(new_running_var);
+            (mean,var)
+        }
+        else{
+            (Var::new(self.running_mean.data().clone()),Var::new(self.running_var.data().clone()))//create a new var to avoid grad if tere ever is a backward in eval mode
+        };
+        let centered=x.sub(&mean);
+        let inv_std=var.add(&Var::new(Tensor::fill(var.data().shape(), self.eps))).pow(-0.5);
+        inv_std.mul_elem(&centered).mul_elem(&self.gamma).add(&self.beta)
+
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![self.gamma.clone(), self.beta.clone()]
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        vec![
+            ("gamma".to_string(), self.gamma.clone()),
+            ("beta".to_string(), self.beta.clone()),
+            ("running_mean".to_string(),self.running_mean.clone()),
+            ("running_var".to_string(),self.running_var.clone()),
+        ]
+    }
+    fn eval(&self) {
+        self.training.set(false);
+    }
+    fn train(&self) {
+        self.training.set(true);
+    }
+}

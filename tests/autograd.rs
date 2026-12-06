@@ -1,6 +1,8 @@
 mod common;
 
 use common::check_grad;
+use mg_nn::BatchNorm2d;
+use mg_nn::Module;
 use mg_tensor::manual_seed;
 use micrograd_rs::autograd::Var;
 use micrograd_rs::autograd::no_grad;
@@ -622,6 +624,18 @@ fn dropout_check_grad() {
         error,
         rows,
         cols
+    );
+}
+#[test]
+fn batch_norm2d_grad(){
+    let layer=BatchNorm2d::new(3);
+    let input=Tensor::rand([2,3,4,4]);
+    let w=Var::new(Tensor::rand([2,3,4,4]));
+    let error=check_grad(|v| layer.forward(v).mul_elem(&w).sum(), &input);
+    assert!(
+        error < 1e-2,
+        "batch_norm2d grad: max error {}",
+        error,
     );
 }
 #[test]
