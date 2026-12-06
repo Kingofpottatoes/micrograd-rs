@@ -52,10 +52,10 @@ fn main() {
             let (x, y) = dataloader.batch(chunk);
             let n_batch = x.shape()[0];
             let x = x.reshape([n_batch, 1, 32, 32]);
-            let x=flip_horizontal(&x, 0.5);
-            let x=flip_vertical(&x, 0.5);
-            let x=brightness(&x, 0.3);
-            let x=noise(&x, 0.03);
+            let x = flip_horizontal(&x, 0.5);
+            let x = flip_vertical(&x, 0.5);
+            let x = brightness(&x, 0.3);
+            let x = noise(&x, 0.03);
             let output = model.forward(&Var::new(x));
             let loss = cross_entropy_loss(&output, &Var::new(y));
             losses.push(loss.data().get(vec![0, 0]));
