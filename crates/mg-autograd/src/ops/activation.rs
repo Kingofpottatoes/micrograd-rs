@@ -36,3 +36,16 @@ impl Op for Relu {
         vec![grad_out.mul_elem(&output.map(|y| if y > 0.0 { 1.0 } else { 0.0 }))]
     }
 }
+pub struct LeakyRelu {
+    pub slope: f32,
+}
+impl Op for LeakyRelu {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert_eq!(inputs.len(), 1);
+        inputs[0].map(|x| if x > 0.0 { x } else { x * self.slope })
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        vec![grad_out.mul_elem(&output.map(|y| if y > 0.0 { 1.0 } else { self.slope }))]
+    }
+}

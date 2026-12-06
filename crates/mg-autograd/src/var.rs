@@ -1,5 +1,5 @@
 use crate::ops::Op;
-use crate::ops::activation::{Relu, Sigmoid, Tanh};
+use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{Im2Col, MatMul, MaxPool2d, Permute, Reshape};
@@ -99,6 +99,9 @@ impl Var {
     }
     pub fn max_pool2d(&self, p: usize) -> Var {
         Var::apply(Rc::new(MaxPool2d { p }), &[self])
+    }
+    pub fn leaky_relu(&self, slope: f32) -> Var {
+        Var::apply(Rc::new(LeakyRelu { slope }), &[self])
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {

@@ -118,6 +118,22 @@ impl Module for Relu {
         vec![]
     }
 }
+pub struct LeakyRelu {
+    pub slope: f32,
+}
+impl LeakyRelu {
+    pub fn new(slope: f32) -> LeakyRelu {
+        LeakyRelu { slope }
+    }
+}
+impl Module for LeakyRelu {
+    fn forward(&self, x: &Var) -> Var {
+        x.leaky_relu(self.slope)
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![]
+    }
+}
 
 pub struct Sequential {
     layers: Vec<Box<dyn Module>>,

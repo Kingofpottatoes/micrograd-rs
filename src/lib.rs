@@ -81,7 +81,8 @@ pub mod prelude {
     pub use crate::autograd::no_grad;
     pub use crate::loss::{bce_loss, cross_entropy_loss, mse_loss};
     pub use crate::nn::{
-        Conv2d, Flatten, Init, Linear, MaxPool2d, Module, Relu, Sequential, Sigmoid, Tanh,
+        Conv2d, Flatten, Init, LeakyRelu, Linear, MaxPool2d, Module, Relu, Sequential, Sigmoid,
+        Tanh,
     };
     pub use crate::optimizer::{Adam, Optimizer, Sgd};
     pub use crate::tensor::Tensor;
