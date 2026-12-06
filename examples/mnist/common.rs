@@ -1,6 +1,5 @@
-
 use micrograd_rs::nn::Sequential;
-use micrograd_rs::nn::{Linear,LeakyRelu};
+use micrograd_rs::nn::{LeakyRelu, Linear};
 
 pub fn build_model() -> Sequential {
     Sequential::new(vec![

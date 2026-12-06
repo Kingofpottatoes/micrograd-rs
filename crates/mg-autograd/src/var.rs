@@ -1,6 +1,6 @@
 use crate::ops::Op;
 use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Tanh};
-use crate::ops::elementwise::{Add, Log, MulElem, Scale, Sub};
+use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{Im2Col, MatMul, MaxPool2d, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
@@ -102,6 +102,13 @@ impl Var {
     }
     pub fn leaky_relu(&self, slope: f32) -> Var {
         Var::apply(Rc::new(LeakyRelu { slope }), &[self])
+    }
+    pub fn dropout(&self, p: f32) -> Var {
+        let mask = Tensor::rand(self.data().shape()).map(|v| {
+            let u = (v + 1.0) / 2.0;
+            if u > p { 1.0 / (1.0 - p) } else { 0.0 }
+        });
+        Var::apply(Rc::new(Dropout { mask }), &[self])
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {

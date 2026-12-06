@@ -1,6 +1,7 @@
 mod common;
 
 use common::check_grad;
+use mg_tensor::manual_seed;
 use micrograd_rs::autograd::Var;
 use micrograd_rs::autograd::no_grad;
 use micrograd_rs::tensor::Tensor;
@@ -600,6 +601,27 @@ fn max_pool2d_grad_check() {
         "max error: {} (shape:{:?},p:{p})",
         error,
         t.shape()
+    );
+}
+#[test]
+fn dropout_check_grad() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols]);
+    let w = Var::new(Tensor::rand([rows, cols]));
+    let error = check_grad(
+        |v| {
+            manual_seed(0);
+            v.dropout(0.3).mul_elem(&w).sum()
+        },
+        &t,
+    );
+    assert!(
+        error < 1e-2,
+        "dropout grad: max error {} (rows={}, cols={})",
+        error,
+        rows,
+        cols
     );
 }
 #[test]

@@ -73,3 +73,18 @@ impl Op for Log {
         vec![grad_out.div_elem(inputs[0])]
     }
 }
+
+pub struct Dropout {
+    pub mask: Tensor,
+}
+
+impl Op for Dropout {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert_eq!(inputs.len(), 1);
+        inputs[0].mul_elem(&self.mask)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        vec![grad_out.mul_elem(&self.mask)]
+    }
+}

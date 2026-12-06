@@ -1,6 +1,7 @@
 use crate::io::safetensors;
 use mg_autograd::Var;
 use mg_tensor::Tensor;
+use std::cell::Cell;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Init {
@@ -57,6 +58,8 @@ pub trait Module {
         }
         Ok(())
     }
+    fn train(&self) {}
+    fn eval(&self) {}
 }
 
 pub struct Linear {
@@ -169,6 +172,16 @@ impl Module for Sequential {
         }
         params
     }
+    fn train(&self) {
+        for layer in self.layers.iter() {
+            layer.train();
+        }
+    }
+    fn eval(&self) {
+        for layer in self.layers.iter() {
+            layer.eval();
+        }
+    }
 }
 
 pub struct Conv2d {
@@ -254,5 +267,36 @@ impl Module for MaxPool2d {
     }
     fn parameters(&self) -> Vec<Var> {
         vec![]
+    }
+}
+
+pub struct Dropout {
+    p: f32,
+    training: Cell<bool>,
+}
+impl Dropout {
+    pub fn new(p: f32) -> Dropout {
+        Dropout {
+            p,
+            training: Cell::new(true),
+        }
+    }
+}
+
+impl Module for Dropout {
+    fn forward(&self, x: &Var) -> Var {
+        if self.training.get() {
+            return x.dropout(self.p);
+        }
+        x.clone()
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![]
+    }
+    fn train(&self) {
+        self.training.set(true)
+    }
+    fn eval(&self) {
+        self.training.set(false)
     }
 }

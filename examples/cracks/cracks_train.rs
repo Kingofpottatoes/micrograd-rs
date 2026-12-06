@@ -38,6 +38,7 @@ fn main() {
         Box::new(LeakyRelu::new(0.01)),
         Box::new(MaxPool2d::new(2)),
         Box::new(Flatten),
+        Box::new(Dropout::new(0.3)),
         Box::new(Linear::new(16 * 6 * 6, 2)),
     ]);
     let lr = 0.001;
@@ -64,6 +65,7 @@ fn main() {
     }
     model.save("models/cracks.safetensors").unwrap();
     println!("{:?}", start.elapsed());
+    model.eval();
     let n_test = test_images.shape()[0];
     let mut pred = Vec::new();
     for start in (0..n_test).step_by(1000) {
