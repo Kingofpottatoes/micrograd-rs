@@ -73,6 +73,20 @@ impl Op for Log {
         vec![grad_out.div_elem(inputs[0])]
     }
 }
+pub struct Pow{
+    pub exponent:f32,
+}
+
+impl Op for Pow {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert_eq!(inputs.len(), 1);
+        inputs[0].map(|x| x.powf(self.exponent))
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        vec![grad_out.mul_elem(&inputs[0].map(|v| self.exponent*v.powf(self.exponent-1.0)))]
+    }
+}
 
 pub struct Dropout {
     pub mask: Tensor,

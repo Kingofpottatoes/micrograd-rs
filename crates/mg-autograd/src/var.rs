@@ -1,6 +1,6 @@
 use crate::ops::Op;
 use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Tanh};
-use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Scale, Sub};
+use crate::ops::elementwise::{Add, Dropout, Log, Pow, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AvgPool2d, Im2Col, MatMul, MaxPool2d, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
@@ -79,6 +79,9 @@ impl Var {
     }
     pub fn log(&self) -> Var {
         Var::apply(Rc::new(Log), &[self])
+    }
+    pub fn pow(&self,e:f32)->Var{
+        Var::apply(Rc::new(Pow{exponent:e}), &[self])
     }
     pub fn mean(&self) -> Var {
         Var::apply(Rc::new(Mean), &[self])
