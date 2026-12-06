@@ -270,6 +270,24 @@ impl Module for MaxPool2d {
     }
 }
 
+pub struct AvgPool2d {
+    p: usize,
+}
+impl AvgPool2d {
+    pub fn new(p: usize) -> AvgPool2d {
+        AvgPool2d { p }
+    }
+}
+
+impl Module for AvgPool2d {
+    fn forward(&self, x: &Var) -> Var {
+        x.avg_pool2d(self.p)
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![]
+    }
+}
+
 pub struct Dropout {
     p: f32,
     training: Cell<bool>,

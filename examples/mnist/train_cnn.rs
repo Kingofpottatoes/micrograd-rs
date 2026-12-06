@@ -19,7 +19,7 @@ fn main() {
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3).stride(1)),
         Box::new(LeakyRelu::new(1e-2)),
-        Box::new(MaxPool2d::new(2)),
+        Box::new(AvgPool2d::new(2)),
         Box::new(Flatten),
         Box::new(Linear::new(8 * 13 * 13, 10)),
     ]);
