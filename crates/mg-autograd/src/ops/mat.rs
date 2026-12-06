@@ -78,3 +78,45 @@ impl Op for MaxPool2d {
         vec![Tensor::from_vec(grad, inputs[0].shape())]
     }
 }
+
+pub struct AvgPool2d {
+    pub p: usize,
+}
+impl Op for AvgPool2d {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        assert_eq!(data.len(), 1);
+        data[0].avg_pool2d(self.p)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        let mut grad = vec![0.0; inputs[0].data().len()];
+        let [n, c, h, w] = inputs[0].shape()[..] else {
+            panic!(
+                "avg_pool2d: expected [N, C, H, W], got {:?}",
+                inputs[0].shape()
+            );
+        };
+        let out_h = h / self.p;
+        let out_w = w / self.p;
+        for image in 0..n {
+            for channel in 0..c {
+                for out_row in 0..out_h {
+                    for out_col in 0..out_w {
+                        for dr in 0..self.p {
+                            for dc in 0..self.p {
+                                let row = out_row * self.p + dr;
+                                let col = out_col * self.p + dc;
+                                let flattened_index = ((image * c + channel) * h + row) * w + col;
+                                let out_index =
+                                    ((image * c + channel) * out_h + out_row) * out_w + out_col;
+                                grad[flattened_index] +=
+                                    grad_out.data()[out_index] / (self.p * self.p) as f32
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        vec![Tensor::from_vec(grad, inputs[0].shape())]
+    }
+}

@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Tanh};
 use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{Im2Col, MatMul, MaxPool2d, Permute, Reshape};
+use crate::ops::mat::{AvgPool2d, Im2Col, MatMul, MaxPool2d, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -99,6 +99,9 @@ impl Var {
     }
     pub fn max_pool2d(&self, p: usize) -> Var {
         Var::apply(Rc::new(MaxPool2d { p }), &[self])
+    }
+    pub fn avg_pool2d(&self, p: usize) -> Var {
+        Var::apply(Rc::new(AvgPool2d { p }), &[self])
     }
     pub fn leaky_relu(&self, slope: f32) -> Var {
         Var::apply(Rc::new(LeakyRelu { slope }), &[self])
