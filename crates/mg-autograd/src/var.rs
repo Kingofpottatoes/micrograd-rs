@@ -139,15 +139,16 @@ impl Var {
         d.grad = d.grad.add(g);
     }
     fn local_backward(&self) {
-        let op = self.0.borrow().op.clone();
-        let data = self.data().clone();
-        let grad = self.grad().clone();
-        let children = self.0.borrow().children.clone();
+        let me = self.0.borrow();
+        let op = &me.op;
+        let data = &me.data;
+        let grad = &me.grad;
+        let children = &me.children;
         if let Some(op) = op {
             let grads = {
                 let children_ref: Vec<Ref<Tensor>> = children.iter().map(|c| c.data()).collect();
                 let children_value: Vec<&Tensor> = children_ref.iter().map(|r| &**r).collect();
-                op.backward(&children_value, &grad, &data)
+                op.backward(&children_value, grad, data)
             };
             assert_eq!(grads.len(), children.len());
             for (child, g) in children.iter().zip(grads.iter()) {
