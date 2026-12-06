@@ -258,8 +258,11 @@ impl Tensor {
             for i in 0..m {
                 for kk in 0..k {
                     let value = self.data[start_a + i * k + kk];
-                    for j in 0..n {
-                        c_data[start_c + i * n + j] += value * other.data[start_b + kk * n + j]
+                    for (c, b) in c_data[(start_c + i * n)..(start_c + (i + 1) * n)]
+                        .iter_mut()
+                        .zip(other.data[(start_b + kk * n)..(start_b + (kk + 1) * n)].iter())
+                    {
+                        *c += value * b;
                     }
                 }
             }
