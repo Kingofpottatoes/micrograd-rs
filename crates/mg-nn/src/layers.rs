@@ -190,15 +190,15 @@ pub struct Conv2d {
     k: usize,     //kernel size
     c_out: usize, //number of filters
     stride: usize,
-    padding:usize,
+    padding: usize,
 }
 impl Conv2d {
     pub fn stride(mut self, stride: usize) -> Conv2d {
         self.stride = stride;
         self
     }
-    pub fn padding(mut self, padding:usize)->Conv2d{
-        self.padding=padding;
+    pub fn padding(mut self, padding: usize) -> Conv2d {
+        self.padding = padding;
         self
     }
     pub fn new(c_in: usize, c_out: usize, k: usize) -> Conv2d {
@@ -216,7 +216,7 @@ impl Conv2d {
             k,
             c_out,
             stride: 1,
-            padding:0,
+            padding: 0,
         }
     }
 }
@@ -226,9 +226,10 @@ impl Module for Conv2d {
         let [n, _, height, width] = x.data().shape()[..] else {
             panic!("Conv2D: expected [N, C, H, W], got …")
         };
-        let out_h = ((height+2*self.padding) - self.k) / self.stride + 1;
-        let out_w = ((width+2*self.padding) - self.k) / self.stride + 1;
-        x.pad2d(self.padding).im2col(self.k, self.stride)
+        let out_h = ((height + 2 * self.padding) - self.k) / self.stride + 1;
+        let out_w = ((width + 2 * self.padding) - self.k) / self.stride + 1;
+        x.pad2d(self.padding)
+            .im2col(self.k, self.stride)
             .matmul(&self.w)
             .add(&self.b)
             .reshape(&[n, out_h, out_w, self.c_out])
@@ -325,46 +326,61 @@ impl Module for Dropout {
     }
 }
 
-
 pub struct BatchNorm2d {
-    pub gamma:Var,
-    pub beta:Var,
-    pub eps:f32,
-    pub running_mean:Var,
-    pub running_var:Var,
-    pub momentum:f32,
-    pub training:Cell<bool>,
+    pub gamma: Var,
+    pub beta: Var,
+    pub eps: f32,
+    pub running_mean: Var,
+    pub running_var: Var,
+    pub momentum: f32,
+    pub training: Cell<bool>,
 }
 impl BatchNorm2d {
-    pub fn new(c:usize) -> BatchNorm2d  {
-        BatchNorm2d { gamma: Var::new(Tensor::fill([1,c,1,1], 1.0)),
-                    beta: Var::new(Tensor::fill([1,c,1,1],0.0)) , eps: 1e-5,
-                    running_mean:Var::new(Tensor::fill([1,c,1,1],0.0)),
-                    running_var:Var::new(Tensor::fill([1,c,1,1],1.0)),
-                    momentum:0.1,
-                    training:Cell::new(true)
-                    }
+    pub fn new(c: usize) -> BatchNorm2d {
+        BatchNorm2d {
+            gamma: Var::new(Tensor::fill([1, c, 1, 1], 1.0)),
+            beta: Var::new(Tensor::fill([1, c, 1, 1], 0.0)),
+            eps: 1e-5,
+            running_mean: Var::new(Tensor::fill([1, c, 1, 1], 0.0)),
+            running_var: Var::new(Tensor::fill([1, c, 1, 1], 1.0)),
+            momentum: 0.1,
+            training: Cell::new(true),
+        }
     }
 }
 impl Module for BatchNorm2d {
     fn forward(&self, x: &Var) -> Var {
-        let (mean,var)=if self.training.get(){
-            let mean=x.mean_axis(0).mean_axis(2).mean_axis(3);
-            let centered=x.sub(&mean);
-            let var=centered.pow(2.0).mean_axis(0).mean_axis(2).mean_axis(3);
-            let new_running_mean=self.running_mean.data().scale(1.0-self.momentum).add(&mean.data().scale(self.momentum));
+        let (mean, var) = if self.training.get() {
+            let mean = x.mean_axis(0).mean_axis(2).mean_axis(3);
+            let centered = x.sub(&mean);
+            let var = centered.pow(2.0).mean_axis(0).mean_axis(2).mean_axis(3);
+            let new_running_mean = self
+                .running_mean
+                .data()
+                .scale(1.0 - self.momentum)
+                .add(&mean.data().scale(self.momentum));
             self.running_mean.set_data(new_running_mean);
-            let new_running_var=self.running_var.data().scale(1.0-self.momentum).add(&var.data().scale(self.momentum));
+            let new_running_var = self
+                .running_var
+                .data()
+                .scale(1.0 - self.momentum)
+                .add(&var.data().scale(self.momentum));
             self.running_var.set_data(new_running_var);
-            (mean,var)
-        }
-        else{
-            (Var::new(self.running_mean.data().clone()),Var::new(self.running_var.data().clone()))//create a new var to avoid grad if tere ever is a backward in eval mode
+            (mean, var)
+        } else {
+            (
+                Var::new(self.running_mean.data().clone()),
+                Var::new(self.running_var.data().clone()),
+            ) //create a new var to avoid grad if tere ever is a backward in eval mode
         };
-        let centered=x.sub(&mean);
-        let inv_std=var.add(&Var::new(Tensor::fill(var.data().shape(), self.eps))).pow(-0.5);
-        inv_std.mul_elem(&centered).mul_elem(&self.gamma).add(&self.beta)
-
+        let centered = x.sub(&mean);
+        let inv_std = var
+            .add(&Var::new(Tensor::fill(var.data().shape(), self.eps)))
+            .pow(-0.5);
+        inv_std
+            .mul_elem(&centered)
+            .mul_elem(&self.gamma)
+            .add(&self.beta)
     }
     fn parameters(&self) -> Vec<Var> {
         vec![self.gamma.clone(), self.beta.clone()]
@@ -373,8 +389,8 @@ impl Module for BatchNorm2d {
         vec![
             ("gamma".to_string(), self.gamma.clone()),
             ("beta".to_string(), self.beta.clone()),
-            ("running_mean".to_string(),self.running_mean.clone()),
-            ("running_var".to_string(),self.running_var.clone()),
+            ("running_mean".to_string(), self.running_mean.clone()),
+            ("running_var".to_string(), self.running_var.clone()),
         ]
     }
     fn eval(&self) {

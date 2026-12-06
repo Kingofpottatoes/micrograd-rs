@@ -1,5 +1,6 @@
 use mg_tensor::{Tensor, with_rng};
 use rand::seq::SliceRandom;
+pub mod augment;
 pub mod images;
 pub mod mnist;
 

@@ -627,34 +627,24 @@ fn dropout_check_grad() {
     );
 }
 #[test]
-fn batch_norm2d_grad(){
-    let layer=BatchNorm2d::new(3);
-    let input=Tensor::rand([2,3,4,4]);
-    let w=Var::new(Tensor::rand([2,3,4,4]));
-    let error=check_grad(|v| layer.forward(v).mul_elem(&w).sum(), &input);
-    assert!(
-        error < 1e-2,
-        "batch_norm2d grad: max error {}",
-        error,
-    );
+fn batch_norm2d_grad() {
+    let layer = BatchNorm2d::new(3);
+    let input = Tensor::rand([2, 3, 4, 4]);
+    let w = Var::new(Tensor::rand([2, 3, 4, 4]));
+    let error = check_grad(|v| layer.forward(v).mul_elem(&w).sum(), &input);
+    assert!(error < 1e-2, "batch_norm2d grad: max error {}", error,);
 }
 #[test]
-fn pad2d_grad(){
-    let n=rand::random_range(1..3);
-    let c=rand::random_range(1..3);
-    let h=rand::random_range(1..5);
-    let w=rand::random_range(1..5);
-    let p=rand::random_range(1..3);
-    let t=Tensor::rand([n,c,h,w]);
-    let w=Var::new(Tensor::rand([n,c,h+2*p,w+2*p]));
-    let error=check_grad(|v| v.pad2d(p).mul_elem(&w), &t);
-    assert!(
-        error < 1e-2,
-        "pad2 grad: max error {}",
-        error,
-    );
-
-
+fn pad2d_grad() {
+    let n = rand::random_range(1..3);
+    let c = rand::random_range(1..3);
+    let h = rand::random_range(1..5);
+    let w = rand::random_range(1..5);
+    let p = rand::random_range(1..3);
+    let t = Tensor::rand([n, c, h, w]);
+    let weight = Var::new(Tensor::rand([n, c, h + 2 * p, w + 2 * p]));
+    let error = check_grad(|v| v.pad2d(p).mul_elem(&weight).sum(), &t);
+    assert!(error < 1e-2, "pad2d grad: max error {}", error,);
 }
 #[test]
 fn one_cycle() {

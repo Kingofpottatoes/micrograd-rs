@@ -134,14 +134,17 @@ impl Op for Pad2d {
         let [n, c, h, w] = inputs[0].shape()[..] else {
             panic!("pad2d: expected [N, C, H, W], got {:?}", inputs[0].shape());
         };
-        let mut grad=vec![0.0;inputs[0].data().len()];
-        for image in 0..n{
-            for channel in 0..c{
-                for row in 0..h{
-                    for col in 0..w{
-                        let input=((image * c + channel) * h + row) * w + col;
-                        let output=((image * c + channel) * (h+2*self.p) + row+self.p) * (w+2*self.p) + col+self.p;
-                        grad[input]=grad_out.data()[output];
+        let mut grad = vec![0.0; inputs[0].data().len()];
+        for image in 0..n {
+            for channel in 0..c {
+                for row in 0..h {
+                    for col in 0..w {
+                        let input = ((image * c + channel) * h + row) * w + col;
+                        let output = ((image * c + channel) * (h + 2 * self.p) + row + self.p)
+                            * (w + 2 * self.p)
+                            + col
+                            + self.p;
+                        grad[input] = grad_out.data()[output];
                     }
                 }
             }
