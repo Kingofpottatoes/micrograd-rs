@@ -178,6 +178,22 @@ impl Tensor {
                 shape: output_shape,
             };
         }
+        if self.ndim() == 2
+            && other.ndim() == 2
+            && other.shape[0] == 1
+            && self.shape[1] == other.shape[1]
+            && self.shape[1] > 0
+        {
+            for line in self.data.chunks(self.shape[1]) {
+                for value in line.iter().zip(&other.data).map(|(&x, &y)| f(x, y)) {
+                    data.push(value);
+                }
+            }
+            return Tensor {
+                data,
+                shape: output_shape,
+            };
+        }
         let strides_a = Tensor::broadcast_strides(&self.shape, &output_shape);
         let strides_b = Tensor::broadcast_strides(&other.shape, &output_shape);
         let normal_strides: Vec<usize> = (0..output_shape.len())
