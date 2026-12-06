@@ -1,3 +1,4 @@
+use mg_nn::data::augment::{flip_horizontal, flip_vertical};
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
     autograd::Var,
@@ -440,4 +441,24 @@ fn load_in_a_different_architecture_fail() {
         Box::new(Linear::new(3, 2)),
     ]);
     assert!(b.load(path).is_err());
+}
+#[test]
+fn flip_horizontal_2_times_give_image(){
+    let n=rand::random_range(1..3);
+    let c=rand::random_range(1..3);
+    let h=rand::random_range(1..5);
+    let w=rand::random_range(1..5);
+    let t=Tensor::rand([n,c,h,w]);
+    let r=flip_horizontal(&flip_horizontal(&t,1.0),1.0);
+    assert_eq!(r,t);
+}
+#[test]
+fn flip_vertical_2_times_give_image(){
+    let n=rand::random_range(1..3);
+    let c=rand::random_range(1..3);
+    let h=rand::random_range(1..5);
+    let w=rand::random_range(1..5);
+    let t=Tensor::rand([n,c,h,w]);
+    let r=flip_vertical(&flip_vertical(&t,1.0),1.0);
+    assert_eq!(r,t);
 }
