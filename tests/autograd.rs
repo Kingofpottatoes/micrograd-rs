@@ -639,6 +639,24 @@ fn batch_norm2d_grad(){
     );
 }
 #[test]
+fn pad2d_grad(){
+    let n=rand::random_range(1..3);
+    let c=rand::random_range(1..3);
+    let h=rand::random_range(1..5);
+    let w=rand::random_range(1..5);
+    let p=rand::random_range(1..3);
+    let t=Tensor::rand([n,c,h,w]);
+    let w=Var::new(Tensor::rand([n,c,h+2*p,w+2*p]));
+    let error=check_grad(|v| v.pad2d(p).mul_elem(&w), &t);
+    assert!(
+        error < 1e-2,
+        "pad2 grad: max error {}",
+        error,
+    );
+
+
+}
+#[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example
     let k = rand::random_range(1..6); //number of inputs
