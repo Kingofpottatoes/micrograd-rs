@@ -1,3 +1,4 @@
+use mg_nn::data::augment::{brightness, flip_horizontal, flip_vertical, noise};
 use mg_nn::metrics::{confusion_matrix, recall};
 use mg_tensor::{manual_seed, with_rng};
 use micrograd_rs::data::DataLoader;
@@ -28,7 +29,7 @@ fn main() {
         test_images.shape()
     );
     let dataloader = DataLoader::new(train_images, train_labels, 2, 64);
-    let n_epochs: i32 = 1; //how many time model see all the data
+    let n_epochs: i32 = 6; //how many time model see all the data
     let mut losses = Vec::new();
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3)),
@@ -51,6 +52,10 @@ fn main() {
             let (x, y) = dataloader.batch(chunk);
             let n_batch = x.shape()[0];
             let x = x.reshape([n_batch, 1, 32, 32]);
+            let x=flip_horizontal(&x, 0.5);
+            let x=flip_vertical(&x, 0.5);
+            let x=brightness(&x, 0.3);
+            let x=noise(&x, 0.03);
             let output = model.forward(&Var::new(x));
             let loss = cross_entropy_loss(&output, &Var::new(y));
             losses.push(loss.data().get(vec![0, 0]));
