@@ -32,9 +32,11 @@ fn main() {
     let mut losses = Vec::new();
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3)),
+        Box::new(BatchNorm2d::new(8)),
         Box::new(LeakyRelu::new(0.01)),
         Box::new(MaxPool2d::new(2)),
         Box::new(Conv2d::new(8, 16, 3).stride(1)),
+        Box::new(BatchNorm2d::new(16)),
         Box::new(LeakyRelu::new(0.01)),
         Box::new(MaxPool2d::new(2)),
         Box::new(Flatten),
