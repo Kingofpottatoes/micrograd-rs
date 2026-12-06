@@ -535,6 +535,24 @@ impl Tensor {
         }
         Tensor::from_vec(data, [n, c, out_h, out_w])
     }
+    pub fn pad2d(&self,p:usize)->Tensor{
+        let [n, c, h, w] = self.shape[..] else {
+            panic!("pad2d: expected [N, C, H, W], got {:?}", self.shape);
+        };
+        let mut data=vec![0.0;n*c*(h+2*p)*(w+2*p)];
+        for image in 0..n{
+            for channel in 0..c{
+                for row in 0..h{
+                    for col in 0..w{
+                        let input=((image * c + channel) * h + row) * w + col;
+                        let ouput=((image * c + channel) * (h+2*p) + row+p) * (w+2*p) + col+p;
+                        data[ouput]=self.data[input]
+                    }
+                }
+            }
+        }
+        Tensor::from_vec(data, [n,c,(h+2*p),(w+2*p)])
+    }
     pub fn softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
         for row in out.data.chunks_mut(*self.shape.last().unwrap()) {

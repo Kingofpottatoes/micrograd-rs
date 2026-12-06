@@ -120,3 +120,32 @@ impl Op for AvgPool2d {
         vec![Tensor::from_vec(grad, inputs[0].shape())]
     }
 }
+
+pub struct Pad2d {
+    pub p: usize,
+}
+impl Op for Pad2d {
+    fn forward(&self, data: &[&Tensor]) -> Tensor {
+        assert_eq!(data.len(), 1);
+        data[0].pad2d(self.p)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        assert_eq!(inputs.len(), 1);
+        let [n, c, h, w] = inputs[0].shape()[..] else {
+            panic!("pad2d: expected [N, C, H, W], got {:?}", inputs[0].shape());
+        };
+        let mut grad=vec![0.0;inputs[0].data().len()];
+        for image in 0..n{
+            for channel in 0..c{
+                for row in 0..h{
+                    for col in 0..w{
+                        let input=((image * c + channel) * h + row) * w + col;
+                        let output=((image * c + channel) * (h+2*self.p) + row+self.p) * (w+2*self.p) + col+self.p;
+                        grad[input]=grad_out.data()[output];
+                    }
+                }
+            }
+        }
+        vec![Tensor::from_vec(grad, inputs[0].shape())]
+    }
+}
