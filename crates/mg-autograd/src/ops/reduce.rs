@@ -44,9 +44,9 @@ impl Op for SumAxis {
         let outer = inputs[0].shape()[0..self.axis].iter().product::<usize>();
         let size = inputs[0].shape()[self.axis];
         let inner = inputs[0].shape()[self.axis + 1..].iter().product::<usize>();
-        let n=inputs[0].shape().iter().product::<usize>();
+        let n = inputs[0].shape().iter().product::<usize>();
         let mut grad = vec![0.0; n];
-        let grad_out_data=grad_out.data();
+        let grad_out_data = grad_out.data();
         for o in 0..outer {
             for i in 0..inner {
                 for k in 0..size {
