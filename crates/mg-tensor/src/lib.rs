@@ -168,6 +168,7 @@ impl Tensor {
         data[flattened_indice] = value;
     }
     pub fn data(&self) -> &[f32] {
+        assert!(self.is_contiguous(), "data: pls call contiguous() first");
         &self.data
     }
     pub fn rows(&self) -> usize {
@@ -208,11 +209,13 @@ impl Tensor {
         let output_shape = Tensor::broadcast_shape(&self.shape, &other.shape);
         let n = output_shape.iter().product::<usize>();
         let mut data = Vec::with_capacity(n);
+        let this = self.contiguous();
+        let that = other.contiguous();
         if self.shape == other.shape {
-            for value in self
+            for value in this
                 .data
                 .iter()
-                .zip(other.data.iter())
+                .zip(that.data.iter())
                 .map(|(&x, &y)| f(x, y))
             {
                 data.push(value);
@@ -225,8 +228,8 @@ impl Tensor {
             && self.shape[1] == other.shape[1]
             && self.shape[1] > 0
         {
-            for line in self.data.chunks(self.shape[1]) {
-                for value in line.iter().zip(other.data.iter()).map(|(&x, &y)| f(x, y)) {
+            for line in this.data.chunks(self.shape[1]) {
+                for value in line.iter().zip(that.data.iter()).map(|(&x, &y)| f(x, y)) {
                     data.push(value);
                 }
             }
@@ -245,7 +248,7 @@ impl Tensor {
                 ia += coord * strides_a[d];
                 ib += coord * strides_b[d];
             }
-            data.push(f(self.data[ia], other.data[ib]));
+            data.push(f(this.data[ia], that.data[ib]));
         }
         Tensor::from_vec(data, output_shape)
     }
@@ -269,6 +272,8 @@ impl Tensor {
             self.shape,
             other.shape
         );
+        let this = self.contiguous();
+        let that = other.contiguous();
         let size_a = self.shape.len();
         let size_b = other.shape.len();
         let m = self.shape[size_a - 2];
@@ -308,10 +313,10 @@ impl Tensor {
             let start_c = lot * block_c;
             for i in 0..m {
                 for kk in 0..k {
-                    let value = self.data[start_a + i * k + kk];
+                    let value = this.data[start_a + i * k + kk];
                     for (c, b) in c_data[(start_c + i * n)..(start_c + (i + 1) * n)]
                         .iter_mut()
-                        .zip(other.data[(start_b + kk * n)..(start_b + (kk + 1) * n)].iter())
+                        .zip(that.data[(start_b + kk * n)..(start_b + (kk + 1) * n)].iter())
                     {
                         *c += value * b;
                     }
@@ -374,6 +379,7 @@ impl Tensor {
             axis,
             self.shape
         );
+        let this = self.contiguous();
         let outer = self.shape[0..axis].iter().product::<usize>();
         let size = self.shape[axis];
         let inner = self.shape[axis + 1..].iter().product::<usize>();
@@ -382,7 +388,7 @@ impl Tensor {
         for o in 0..outer {
             for i in 0..inner {
                 for k in 0..size {
-                    out[o * inner + i] += self.data[(o * size + k) * inner + i]
+                    out[o * inner + i] += this.data[(o * size + k) * inner + i]
                 }
             }
         }
@@ -392,7 +398,8 @@ impl Tensor {
     }
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Tensor {
         let mut data = Vec::new();
-        for value in self.data.iter() {
+        let this = self.contiguous();
+        for value in this.data.iter() {
             data.push(f(*value));
         }
         Tensor::from_vec(data, self.shape.clone())
@@ -405,7 +412,8 @@ impl Tensor {
     }
     pub fn sum(&self) -> f32 {
         let mut sum = 0.0;
-        for value in self.data.iter() {
+        let this = self.contiguous();
+        for value in this.data.iter() {
             sum += value;
         }
         sum
@@ -418,7 +426,8 @@ impl Tensor {
     }
     pub fn scale(&self, v: f32) -> Tensor {
         let mut data = Vec::new();
-        for value in self.data.iter().take(self.data.len()) {
+        let this = self.contiguous();
+        for value in this.data.iter() {
             data.push(value * v);
         }
         Tensor::from_vec(data, self.shape.clone())
@@ -428,6 +437,7 @@ impl Tensor {
         let [n, c, h, w] = self.shape[..] else {
             panic!("im2col: expected [N, C, H, W], got {:?}", self.shape);
         };
+        let this = self.contiguous();
         assert!(
             k <= h && k <= w,
             "im2col: kernel {} bigger than image {}x{}",
@@ -450,7 +460,7 @@ impl Tensor {
                                 let flattened_index =
                                     ((image * c + channel) * h + (out_row * stride + k_row)) * w
                                         + (out_col * stride + k_col);
-                                data.push(self.data[flattened_index]);
+                                data.push(this.data[flattened_index]);
                             }
                         }
                     }
@@ -465,6 +475,7 @@ impl Tensor {
         let [n, c, h, w] = image_shape[..] else {
             panic!("col2im: expected [N, C, H, W], got {:?}", image_shape);
         };
+        let this = self.contiguous();
         assert!(
             k <= h && k <= w,
             "col2im: kernel {} bigger than image {}x{}",
@@ -494,7 +505,7 @@ impl Tensor {
                                 let flattened_index =
                                     ((image * c + channel) * h + (out_row * stride + k_row)) * w
                                         + (out_col * stride + k_col);
-                                grad[flattened_index] += self.data[i];
+                                grad[flattened_index] += this.data[i];
                                 i += 1;
                             }
                         }
@@ -509,6 +520,7 @@ impl Tensor {
         let [n, c, h, w] = self.shape[..] else {
             panic!("max_pool2d: expected [N, C, H, W], got {:?}", self.shape);
         };
+        let this = self.contiguous();
         assert!(
             p >= 1 && p <= h && p <= w,
             "max_pool2d: wrong value for p :{}",
@@ -529,8 +541,8 @@ impl Tensor {
                                 let row = out_row * p + dr;
                                 let col = out_col * p + dc;
                                 let flattened_index = ((image * c + channel) * h + row) * w + col;
-                                if self.data[flattened_index] > best_value {
-                                    best_value = self.data[flattened_index];
+                                if this.data[flattened_index] > best_value {
+                                    best_value = this.data[flattened_index];
                                     best_index = flattened_index;
                                 }
                             }
@@ -547,6 +559,7 @@ impl Tensor {
         let [n, c, h, w] = self.shape[..] else {
             panic!("avg_pool2d: expected [N, C, H, W], got {:?}", self.shape);
         };
+        let this = self.contiguous();
         assert!(
             p >= 1 && p <= h && p <= w,
             "avg_pool2d: wrong value for p :{}",
@@ -565,7 +578,7 @@ impl Tensor {
                                 let row = out_row * p + dr;
                                 let col = out_col * p + dc;
                                 let flattened_index = ((image * c + channel) * h + row) * w + col;
-                                sum += self.data[flattened_index]
+                                sum += this.data[flattened_index]
                             }
                         }
                         data.push(sum / (p * p) as f32);
@@ -579,6 +592,7 @@ impl Tensor {
         let [n, c, h, w] = self.shape[..] else {
             panic!("pad2d: expected [N, C, H, W], got {:?}", self.shape);
         };
+        let this = self.contiguous();
         let mut data = vec![0.0; n * c * (h + 2 * p) * (w + 2 * p)];
         for image in 0..n {
             for channel in 0..c {
@@ -587,7 +601,7 @@ impl Tensor {
                         let input = ((image * c + channel) * h + row) * w + col;
                         let ouput =
                             ((image * c + channel) * (h + 2 * p) + row + p) * (w + 2 * p) + col + p;
-                        data[ouput] = self.data[input]
+                        data[ouput] = this.data[input]
                     }
                 }
             }
@@ -595,7 +609,7 @@ impl Tensor {
         Tensor::from_vec(data, [n, c, (h + 2 * p), (w + 2 * p)])
     }
     pub fn softmax_rows(&self) -> Tensor {
-        let mut out = self.clone();
+        let mut out = self.contiguous();
         let out_data = Rc::make_mut(&mut out.data);
         for row in out_data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
@@ -617,7 +631,7 @@ impl Tensor {
         out
     }
     pub fn log_softmax_rows(&self) -> Tensor {
-        let mut out = self.clone();
+        let mut out = self.contiguous();
         let out_data = Rc::make_mut(&mut out.data);
         for row in out_data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
@@ -641,7 +655,8 @@ impl Tensor {
     }
     pub fn argmax_rows(&self) -> Vec<usize> {
         let mut maximums = Vec::new();
-        for row in self.data.chunks(*self.shape.last().unwrap()) {
+        let this = self.contiguous();
+        for row in this.data.chunks(*self.shape.last().unwrap()) {
             let mut jmax = 0;
             for (j, &x) in row.iter().enumerate() {
                 if x > row[jmax] {
@@ -655,13 +670,14 @@ impl Tensor {
     pub fn select_rows(&self, indices: &[usize]) -> Tensor {
         let rows = indices.len();
         let mut data = Vec::new();
+        let this = self.contiguous();
         for &i in indices.iter() {
             assert!(
                 i < self.rows(),
                 "Index out of range:{i} in {} rows",
                 self.rows()
             );
-            data.extend_from_slice(&self.data[(i * self.strides(0))..((i + 1) * self.strides(0))]);
+            data.extend_from_slice(&this.data[(i * this.strides(0))..((i + 1) * this.strides(0))]);
         }
         let mut new_shape = self.shape.clone();
         new_shape[0] = rows;
