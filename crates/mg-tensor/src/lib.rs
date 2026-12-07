@@ -25,7 +25,7 @@ pub fn manual_seed(seed: u64) {
 pub fn with_rng<R>(f: impl FnOnce(&mut StdRng) -> R) -> R {
     GLOBAL_RNG.with_borrow_mut(f)
 }
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Tensor {
     data: Rc<Vec<f32>>,
     shape: Vec<usize>,
@@ -352,25 +352,14 @@ impl Tensor {
             axes,
             self.shape
         );
-        let input_strides: Vec<usize> = (0..axes.len())
-            .map(|d| self.shape[d + 1..].iter().product::<usize>())
-            .collect();
         let output_shape: Vec<usize> = (0..axes.len()).map(|i| self.shape[axes[i]]).collect();
-        let output_strides: Vec<usize> = (0..axes.len())
-            .map(|d| output_shape[d + 1..].iter().product::<usize>())
-            .collect();
-        let read_strides: Vec<usize> = (0..axes.len()).map(|i| input_strides[axes[i]]).collect();
-        let n = output_shape.iter().product::<usize>();
-        let mut data = Vec::with_capacity(n);
-        for k in 0..n {
-            let mut idx = 0;
-            for d in 0..output_shape.len() {
-                let coord = (k / output_strides[d]) % output_shape[d];
-                idx += coord * read_strides[d]
-            }
-            data.push(self.data[idx]);
+        let new_strides = (0..axes.len()).map(|i| self.strides[axes[i]]).collect();
+        let data = self.data.clone();
+        Tensor {
+            data,
+            shape: output_shape,
+            strides: new_strides,
         }
-        Tensor::from_vec(data, output_shape)
     }
     pub fn sum_axis(&self, axis: usize) -> Tensor {
         assert!(
@@ -682,5 +671,11 @@ impl Tensor {
         let mut new_shape = self.shape.clone();
         new_shape[0] = rows;
         Tensor::from_vec(data, new_shape)
+    }
+}
+
+impl PartialEq for Tensor {
+    fn eq(&self, other: &Self) -> bool {
+        self.shape == other.shape && self.contiguous().data == other.contiguous().data
     }
 }

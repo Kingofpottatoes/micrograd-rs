@@ -72,8 +72,9 @@ impl Op for MaxPool2d {
         assert_eq!(inputs.len(), 1);
         let (_, indices) = inputs[0].max_pool2d_with_indices(self.p);
         let mut grad = vec![0.0; inputs[0].data().len()];
+        let grad_out_data=grad_out.data();
         for (i, &winner) in indices.iter().enumerate() {
-            grad[winner] += grad_out.data()[i];
+            grad[winner] += grad_out_data[i];
         }
         vec![Tensor::from_vec(grad, inputs[0].shape())]
     }
@@ -98,6 +99,7 @@ impl Op for AvgPool2d {
         };
         let out_h = h / self.p;
         let out_w = w / self.p;
+        let grad_out_data=grad_out.data();
         for image in 0..n {
             for channel in 0..c {
                 for out_row in 0..out_h {
@@ -110,7 +112,7 @@ impl Op for AvgPool2d {
                                 let out_index =
                                     ((image * c + channel) * out_h + out_row) * out_w + out_col;
                                 grad[flattened_index] +=
-                                    grad_out.data()[out_index] / (self.p * self.p) as f32
+                                    grad_out_data[out_index] / (self.p * self.p) as f32
                             }
                         }
                     }
@@ -135,6 +137,7 @@ impl Op for Pad2d {
             panic!("pad2d: expected [N, C, H, W], got {:?}", inputs[0].shape());
         };
         let mut grad = vec![0.0; inputs[0].data().len()];
+        let grad_out_data=grad_out.data();
         for image in 0..n {
             for channel in 0..c {
                 for row in 0..h {
@@ -144,7 +147,7 @@ impl Op for Pad2d {
                             * (w + 2 * self.p)
                             + col
                             + self.p;
-                        grad[input] = grad_out.data()[output];
+                        grad[input] = grad_out_data[output];
                     }
                 }
             }
