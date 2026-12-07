@@ -16,7 +16,7 @@ fn main() {
     let test_images = load_images("data/mnist/t10k-images-idx3-ubyte");
     let test_labels = load_labels("data/mnist/t10k-labels-idx1-ubyte");
     let dataloader = DataLoader::new(train_images, train_labels, 10, 64);
-    let n_epochs: i32 = 10; //how many time model see all the data
+    let n_epochs: i32 = 3; //how many time model see all the data
     let mut losses = Vec::new();
     let model = build_model();
     let lr = 0.001;

@@ -54,17 +54,11 @@ impl Tensor {
             self.shape,
             new_shape
         );
-        Tensor {
-            data: self.data,
-            shape: new_shape,
-        }
+        Tensor::from_vec(self.data, new_shape)
     }
     pub fn fill(shape: impl Into<Vec<usize>>, value: f32) -> Tensor {
         let shape = shape.into();
-        Tensor {
-            data: vec![value; shape.iter().product()],
-            shape,
-        }
+        Tensor::from_vec(vec![value; shape.iter().product()], shape)
     }
     pub fn from_vec(data: Vec<f32>, shape: impl Into<Vec<usize>>) -> Tensor {
         let shape = shape.into();
@@ -173,10 +167,7 @@ impl Tensor {
             for value in self.data.iter().zip(&other.data).map(|(&x, &y)| f(x, y)) {
                 data.push(value);
             }
-            return Tensor {
-                data,
-                shape: output_shape,
-            };
+            return Tensor::from_vec(data, output_shape);
         }
         if self.ndim() == 2
             && other.ndim() == 2
@@ -189,10 +180,7 @@ impl Tensor {
                     data.push(value);
                 }
             }
-            return Tensor {
-                data,
-                shape: output_shape,
-            };
+            return Tensor::from_vec(data, output_shape);
         }
         let strides_a = Tensor::broadcast_strides(&self.shape, &output_shape);
         let strides_b = Tensor::broadcast_strides(&other.shape, &output_shape);
@@ -209,10 +197,7 @@ impl Tensor {
             }
             data.push(f(self.data[ia], other.data[ib]));
         }
-        Tensor {
-            data,
-            shape: output_shape,
-        }
+        Tensor::from_vec(data, output_shape)
     }
     pub fn sum_to_shape(&self, shape: &[usize]) -> Tensor {
         if self.shape == shape {
@@ -284,10 +269,7 @@ impl Tensor {
             }
         }
         out_batch.extend([m, n]);
-        Tensor {
-            data: c_data,
-            shape: out_batch,
-        }
+        Tensor::from_vec(c_data, out_batch)
     }
     pub fn transpose(&self) -> Tensor {
         let size = self.shape.len();
@@ -333,10 +315,7 @@ impl Tensor {
             }
             data.push(self.data[idx]);
         }
-        Tensor {
-            data,
-            shape: output_shape,
-        }
+        Tensor::from_vec(data, output_shape)
     }
     pub fn sum_axis(&self, axis: usize) -> Tensor {
         assert!(
@@ -359,17 +338,14 @@ impl Tensor {
         }
         let mut shape = self.shape.clone();
         shape[axis] = 1;
-        Tensor { data: out, shape }
+        Tensor::from_vec(out, shape)
     }
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Tensor {
         let mut data = Vec::new();
         for value in self.data.iter() {
             data.push(f(*value));
         }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        Tensor::from_vec(data, self.shape.clone())
     }
     pub fn add(&self, other: &Tensor) -> Tensor {
         self.zip_broadcast(other, |x, y| x + y)
@@ -395,10 +371,7 @@ impl Tensor {
         for value in self.data.iter().take(self.data.len()) {
             data.push(value * v);
         }
-        Tensor {
-            data,
-            shape: self.shape.clone(),
-        }
+        Tensor::from_vec(data, self.shape.clone())
     }
     pub fn im2col(&self, k: usize, stride: usize) -> Tensor {
         assert!(stride >= 1, "im2col: stride must be at least one");
