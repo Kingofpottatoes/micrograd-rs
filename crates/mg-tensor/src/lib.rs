@@ -11,9 +11,9 @@
 //!
 //! No gradients here, see `mg-autograd` for that
 
-use std::cell::RefCell;
-
 use rand::{RngExt, SeedableRng, rngs::StdRng};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 thread_local! {
     static GLOBAL_RNG: RefCell<StdRng> =  RefCell::new(StdRng::from_rng(&mut rand::rng())) ;
@@ -27,8 +27,9 @@ pub fn with_rng<R>(f: impl FnOnce(&mut StdRng) -> R) -> R {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tensor {
-    data: Vec<f32>,
+    data: Rc<Vec<f32>>,
     shape: Vec<usize>,
+    strides: Vec<usize>,
 }
 
 impl Tensor {
@@ -36,11 +37,38 @@ impl Tensor {
         self.shape.len()
     }
     pub fn strides(&self, dim: usize) -> usize {
-        let mut next_dims_size = 1;
-        for dim_size in self.shape.iter().take(self.shape.len()).skip(dim + 1) {
-            next_dims_size *= dim_size;
+        self.strides[dim]
+    }
+    pub fn contiguous_stride(shape: &[usize]) -> Vec<usize> {
+        let strides: Vec<usize> = (0..shape.len())
+            .map(|d| shape[d + 1..].iter().product())
+            .collect();
+        strides
+    }
+    pub fn is_contiguous(&self) -> bool {
+        self.strides == Tensor::contiguous_stride(&self.shape)
+    }
+    pub fn contiguous(&self) -> Tensor {
+        if self.is_contiguous() {
+            return self.clone();
         }
-        next_dims_size
+        let n = self.shape.iter().product::<usize>();
+        let mut out = Vec::with_capacity(n);
+        let mut coords = vec![0; self.ndim()];
+        let mut idx = 0;
+        for _ in 0..n {
+            out.push(self.data[idx]);
+            for d in (0..self.ndim()).rev() {
+                coords[d] += 1;
+                idx += self.strides[d];
+                if coords[d] < self.shape[d] {
+                    break;
+                }
+                coords[d] = 0;
+                idx -= self.strides[d] * self.shape[d];
+            }
+        }
+        Tensor::from_vec(out, self.shape.clone())
     }
     pub fn shape(&self) -> &[usize] {
         &self.shape
@@ -54,7 +82,18 @@ impl Tensor {
             self.shape,
             new_shape
         );
-        Tensor::from_vec(self.data, new_shape)
+        let strides = Tensor::contiguous_stride(&new_shape);
+        if self.is_contiguous() {
+            Tensor {
+                data: self.data,
+                shape: new_shape,
+                strides,
+            }
+        } else {
+            //watch how thats beautiful :D
+            //(not like the 6 nested for loops)
+            self.contiguous().reshape(new_shape)
+        }
     }
     pub fn fill(shape: impl Into<Vec<usize>>, value: f32) -> Tensor {
         let shape = shape.into();
@@ -69,7 +108,12 @@ impl Tensor {
             data.len(),
             shape
         );
-        Tensor { data, shape }
+        let strides = Tensor::contiguous_stride(&shape);
+        Tensor {
+            data: Rc::new(data),
+            shape,
+            strides,
+        }
     }
     pub fn identity(size: usize) -> Tensor {
         let mut identity_vec = Vec::new();
@@ -120,7 +164,8 @@ impl Tensor {
     pub fn set(&mut self, indices: impl AsRef<[usize]>, value: f32) {
         let indices = indices.as_ref();
         let flattened_indice = self.flat_index(indices);
-        self.data[flattened_indice] = value;
+        let data = Rc::make_mut(&mut self.data);
+        data[flattened_indice] = value;
     }
     pub fn data(&self) -> &[f32] {
         &self.data
@@ -164,7 +209,12 @@ impl Tensor {
         let n = output_shape.iter().product::<usize>();
         let mut data = Vec::with_capacity(n);
         if self.shape == other.shape {
-            for value in self.data.iter().zip(&other.data).map(|(&x, &y)| f(x, y)) {
+            for value in self
+                .data
+                .iter()
+                .zip(other.data.iter())
+                .map(|(&x, &y)| f(x, y))
+            {
                 data.push(value);
             }
             return Tensor::from_vec(data, output_shape);
@@ -176,7 +226,7 @@ impl Tensor {
             && self.shape[1] > 0
         {
             for line in self.data.chunks(self.shape[1]) {
-                for value in line.iter().zip(&other.data).map(|(&x, &y)| f(x, y)) {
+                for value in line.iter().zip(other.data.iter()).map(|(&x, &y)| f(x, y)) {
                     data.push(value);
                 }
             }
@@ -430,7 +480,7 @@ impl Tensor {
             "col2im: expected shape [n·out_h·out_w, c·k·k] got {:?}",
             self.shape
         );
-        let mut grad = Tensor::fill(image_shape, 0.0);
+        let mut grad = vec![0.0; n * c * h * w];
         //-------/!\ lot of for loop NO NOT AGAIN/!\-------
         // group 1: one row of the output matrix per kernel position
         let mut i = 0;
@@ -444,9 +494,7 @@ impl Tensor {
                                 let flattened_index =
                                     ((image * c + channel) * h + (out_row * stride + k_row)) * w
                                         + (out_col * stride + k_col);
-                                let mut pixel_grad = grad.data[flattened_index];
-                                pixel_grad += self.data[i];
-                                grad.data[flattened_index] = pixel_grad;
+                                grad[flattened_index] += self.data[i];
                                 i += 1;
                             }
                         }
@@ -455,7 +503,7 @@ impl Tensor {
             }
         }
         //------- you can reopen your eyes now (thats a promise, its the last one)-------
-        grad
+        Tensor::from_vec(grad, image_shape)
     }
     pub fn max_pool2d_with_indices(&self, p: usize) -> (Tensor, Vec<usize>) {
         let [n, c, h, w] = self.shape[..] else {
@@ -548,7 +596,8 @@ impl Tensor {
     }
     pub fn softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
-        for row in out.data.chunks_mut(*self.shape.last().unwrap()) {
+        let out_data = Rc::make_mut(&mut out.data);
+        for row in out_data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
             for &x in row.iter() {
                 if x >= max {
@@ -569,7 +618,8 @@ impl Tensor {
     }
     pub fn log_softmax_rows(&self) -> Tensor {
         let mut out = self.clone();
-        for row in out.data.chunks_mut(*self.shape.last().unwrap()) {
+        let out_data = Rc::make_mut(&mut out.data);
+        for row in out_data.chunks_mut(*self.shape.last().unwrap()) {
             let mut max = f32::NEG_INFINITY;
             for &x in row.iter() {
                 if x >= max {
