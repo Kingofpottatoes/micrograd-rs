@@ -647,6 +647,96 @@ fn pad2d_grad() {
     assert!(error < 1e-2, "pad2d grad: max error {}", error,);
 }
 #[test]
+fn pow_int_grad() {
+    let e: f32 = rand::random_range(1..5) as f32;
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols]);
+    let w = Var::new(Tensor::rand([rows, cols]));
+    let error = check_grad(|v| v.pow(e).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "pow grad: max error {} (rows={}, cols={}) e:{}",
+        error,
+        rows,
+        cols,
+        e
+    );
+}
+#[test]
+fn pow_frac_grad() {
+    let e: f32 = rand::random_range(-1.0..1.0) as f32;
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand([rows, cols]).add(&Tensor::fill([rows, cols], 2.0));
+    let w = Var::new(Tensor::rand([rows, cols]));
+    let error = check_grad(|v| v.pow(e).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "pow grad: max error {} (rows={}, cols={}) e:{}",
+        error,
+        rows,
+        cols,
+        e
+    );
+}
+#[test]
+fn leaky_relu_grad() {
+    let slope = rand::random_range(0.01..0.5);
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand(vec![rows, cols]).map(|x| if x.abs() < 0.1 { 0.5 } else { x }); //move velue close to zero to avoid a +eps who switch signs
+    let w = Var::new(Tensor::rand(vec![rows, cols]));
+    let error = check_grad(|v| v.leaky_relu(slope).mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "max error: {} (rows={}, cols={} slope: {})",
+        error,
+        rows,
+        cols,
+        slope
+    );
+}
+#[test]
+fn avg_pool2d_grad() {
+    let n = rand::random_range(1..3);
+    let c = rand::random_range(1..3);
+    let p = rand::random_range(1..3);
+    let h = rand::random_range(p..5);
+    let w = rand::random_range(p..5);
+    let t = Tensor::rand([n, c, h, w]);
+    let weight = Var::new(Tensor::rand([n, c, h / p, w / p]));
+    let error = check_grad(|v| v.avg_pool2d(p).mul_elem(&weight).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "avgpool2d grad: max error {},n,c,p,h,w : {} {} {} {} {} ",
+        error,
+        n,
+        c,
+        p,
+        h,
+        w
+    );
+}
+#[test]
+fn reshape_grad() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand(vec![rows, cols]);
+    let w = Var::new(Tensor::rand(vec![rows, cols]));
+    let error = check_grad(
+        |v| v.permute(&[1, 0]).reshape(&[rows, cols]).mul_elem(&w).sum(),
+        &t,
+    );
+    assert!(
+        error < 1e-2,
+        "max error: {} (rows={}, cols={})",
+        error,
+        rows,
+        cols,
+    );
+}
+#[test]
 fn one_cycle() {
     let n = rand::random_range(1..6); //number of example
     let k = rand::random_range(1..6); //number of inputs
