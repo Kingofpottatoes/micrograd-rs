@@ -10,25 +10,36 @@ I wanted to build some projects involving AI, and I learned many things about th
  
 ## Features
  
-- **Tensor**: N-D (`f32`, row-major)
+- **Tensor**: N-D (`f32`, row-major), non-contiguous views
 - **Var**: reverse-mode automatic differentiation on tensors.
   You can implement your own custom operations.
-- **Layers**: Linear, ReLU, Tanh, Sigmoid, Sequential
+- **Layers**: Linear, ReLU, Tanh, Sigmoid, Sequential, Conv2d, MaxPool2d, Flatten, Dropout etc.
 - **Optimizers**: SGD, Adam
 - **Losses**: MSE, BCE, cross-entropy
 - **Save/Load**: save/load models to/from the safetensors format
-- **Data**: `DataLoader` (batching), `one_hot`
-- **Plots**: loss curve, decision boundary and weights
+- **Data**: `DataLoader` (batching), `one_hot`, load folder
+- **Metrics**: confusion matrix, precision, recall, threshold prediction
+- **Plots**: loss curve, decision boundary, weights, heatmap (with overlay) and computation graph plot.
 - **Tests**: a lot of tests, which I *maybe* regret writing so many of
 - **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different architectures.
 ## Cool stats
  
 - 97% accuracy on MNIST with an MLP 784 → 128 → 10, 3 epochs, from scratch
-![Loss curve](showcase/losses_mnst.png)
-![Weights](showcase/weights.png)
 
-- Crack detection : recall: 0.98878646 precision: 0.9807217
+<p align="center">
+  <img src="showcase/losses_mnst.png" width="45%">
+  <img src="showcase/weights.png" width="45%">
+</p>
+
+- Crack detection : recall: 0.99 precision: 0.98 with a small CNN (2 conv blocks, 32×32 grayscale).
  
+ <p align="center">
+  <img src="showcase/heatmap_cracks_overlay.png" width="45%">
+</p>
+ <p align="center">
+    <img src="showcase/graph.svg" width="100%">
+</p>
+
 ## How to use it
  
 Add this to your `Cargo.toml`:
@@ -90,10 +101,14 @@ To run them:
 cargo run --release --example xor
 cargo run --release --example three_class --features viz
 cargo run --release --example mnist_train --features viz
+cargo run --release --example mnist_train_cnn --features viz
+cargo run --release --example mnist_view --features viz
 cargo run --release --example mnist_test
-cargo run --release --example cracks_train --feature viz
-cargo run --release --example cracks_eval --feature viz
-cargo run --release --example cracks_scan --feature viz
+cargo run --release --example cracks_train --features viz
+cargo run --release --example cracks_eval --features viz
+cargo run --release --example cracks_scan --features viz
+cargo run --release --example graph --features viz
+dot -Tsvg plot_results/graph.dot -o plot_results/graph.svg #you need Graphviz
 ```
  
 The MNIST examples need the data in `data/mnist`.
@@ -103,6 +118,7 @@ Download these files from https://ossci-datasets.s3.amazonaws.com/mnist/:
 - `train-labels-idx1-ubyte.gz`
 - `t10k-images-idx3-ubyte.gz`
 - `t10k-labels-idx1-ubyte.gz`
+
 Then run `gunzip data/mnist/*.gz`.
  
 You need to run `mnist_train` before `mnist_test`, otherwise there is no model to load.
@@ -118,8 +134,8 @@ Download the data set from : https://data.mendeley.com/datasets/5y9wdsg2zt/2
 |---|---|---|
 | `tensor` | `mg-tensor` | N-dimensional `f32` tensors |
 | `autograd`, `ops` | `mg-autograd` | `Var`, the `Op` trait, gradients |
-| `nn`, `loss`, `optimizer`, `data`, `io` | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
-| `visualizer` | `mg-viz` | plots (feature `viz`) |
+| `nn`, `loss`, `optimizer`, `data`, `io`, `metrics`, `vision` | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
+| `visualizer` | `mg-viz` | plots (feature `viz`) computation graph |
  
 ## Tests
  
