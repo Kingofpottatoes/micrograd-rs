@@ -22,6 +22,8 @@
 //!
 //! The output path must end with `.png`. All functions return a `Result`.
 
+use std::collections::HashSet;
+
 use mg_autograd::Var;
 use mg_nn::Module;
 use mg_tensor::Tensor;
@@ -369,4 +371,28 @@ pub fn plot_overlay(
     }
     root.present()?;
     Ok(())
+}
+
+pub fn to_dot(output: &Var) -> String {
+    let mut visited = HashSet::new();
+    let mut stack = Vec::new();
+    let mut graph = "digraph {\n".to_string();
+    stack.push(output.clone());
+    while let Some(var) = stack.pop() {
+        if !visited.insert(var.id()) {
+            continue;
+        }
+        let id = var.id();
+        let name = var.op().map(|op| op.name()).unwrap_or("leaf");
+        graph.push_str(&format!(
+            "n{id} [label=\"{name}\n{:?}\"];",
+            var.data().shape()
+        ));
+        for child in var.children().iter() {
+            graph.push_str(&format!("n{} -> n{};\n", child.id(), id));
+            stack.push(child.clone());
+        }
+    }
+    graph.push_str("}\n");
+    graph
 }

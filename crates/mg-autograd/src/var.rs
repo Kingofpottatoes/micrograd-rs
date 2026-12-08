@@ -31,13 +31,13 @@ impl Var {
     pub fn grad(&self) -> Ref<'_, Tensor> {
         Ref::map(self.0.borrow(), |d| &d.grad)
     }
-    pub fn children(&self)->Ref<'_,Vec<Var>>{
+    pub fn children(&self) -> Ref<'_, Vec<Var>> {
         Ref::map(self.0.borrow(), |d| &d.children)
     }
-    pub fn op(&self)->Option<Rc<dyn Op>>{
+    pub fn op(&self) -> Option<Rc<dyn Op>> {
         self.0.borrow().op.clone()
     }
-    pub fn id(&self)->usize{
+    pub fn id(&self) -> usize {
         Rc::as_ptr(&self.0) as usize
     }
     pub fn from_op(data: Tensor, children: Vec<Var>, op: Option<Rc<dyn Op>>) -> Var {
