@@ -376,7 +376,7 @@ pub fn plot_overlay(
 pub fn to_dot(output: &Var) -> String {
     let mut visited = HashSet::new();
     let mut stack = Vec::new();
-    let mut graph = "digraph {\n".to_string();
+    let mut graph = "digraph {\nrankdir=LR\n".to_string();
     stack.push(output.clone());
     while let Some(var) = stack.pop() {
         if !visited.insert(var.id()) {

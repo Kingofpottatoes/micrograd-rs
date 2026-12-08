@@ -1,5 +1,6 @@
 use mg_nn::metrics::{confusion_matrix, precision, recall};
 use mg_tensor::{manual_seed, with_rng};
+use mg_viz::to_dot;
 use micrograd_rs::data::images::load_folder;
 use micrograd_rs::nn::metrics::predict_with_threshold;
 use micrograd_rs::prelude::*;
@@ -23,15 +24,19 @@ fn main() {
     let thresholds = vec![0.5, 0.4, 0.3, 0.2, 0.1];
     let model = Sequential::new(vec![
         Box::new(Conv2d::new(1, 8, 3)),
-        Box::new(Relu),
+        Box::new(BatchNorm2d::new(8)),
+        Box::new(LeakyRelu::new(0.01)),
         Box::new(MaxPool2d::new(2)),
         Box::new(Conv2d::new(8, 16, 3).stride(1)),
-        Box::new(Relu),
+        Box::new(BatchNorm2d::new(16)),
+        Box::new(LeakyRelu::new(0.01)),
         Box::new(MaxPool2d::new(2)),
         Box::new(Flatten),
+        Box::new(Dropout::new(0.3)),
         Box::new(Linear::new(16 * 6 * 6, 2)),
     ]);
     model.load("models/cracks.safetensors").unwrap();
+    model.eval();
     for threshold in thresholds {
         let n_test = test_images.shape()[0];
         let mut pred = Vec::new();
@@ -69,4 +74,7 @@ fn main() {
         "plot_results/conv_filters.png",
     )
     .unwrap();
+    let batch = test_images.select_rows(&[0]).reshape([1, 1, 32, 32]);
+    let graph = to_dot(&model.forward(&Var::new(batch)));
+    std::fs::write("plot_results/graph.dot", graph).unwrap();
 }

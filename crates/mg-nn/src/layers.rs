@@ -223,12 +223,17 @@ impl Conv2d {
 
 impl Module for Conv2d {
     fn forward(&self, x: &Var) -> Var {
+        let padded = if self.padding > 0 {
+            &x.pad2d(self.padding)
+        } else {
+            x
+        };
         let [n, _, height, width] = x.data().shape()[..] else {
             panic!("Conv2D: expected [N, C, H, W], got …")
         };
         let out_h = ((height + 2 * self.padding) - self.k) / self.stride + 1;
         let out_w = ((width + 2 * self.padding) - self.k) / self.stride + 1;
-        x.pad2d(self.padding)
+        padded
             .im2col(self.k, self.stride)
             .matmul(&self.w)
             .add(&self.b)
