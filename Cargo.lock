@@ -862,6 +862,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mg-evo"
+version = "0.4.0"
+dependencies = [
+ "rand 0.10.4",
+]
+
+[[package]]
 name = "mg-nn"
 version = "0.4.0"
 dependencies = [
