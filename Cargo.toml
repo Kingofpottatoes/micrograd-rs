@@ -25,6 +25,10 @@ name = "three_class"
 required-features = ["viz"]
 
 [[example]]
+name = "graph"
+required-features = ["viz"]
+
+[[example]]
 name = "mnist_train"
 path = "examples/mnist/train.rs"
 required-features = ["viz"]
