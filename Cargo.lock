@@ -865,6 +865,7 @@ dependencies = [
 name = "mg-evo"
 version = "0.4.0"
 dependencies = [
+ "mg-tensor",
  "rand 0.10.4",
 ]
 
