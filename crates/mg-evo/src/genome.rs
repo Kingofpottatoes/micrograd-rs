@@ -1,13 +1,14 @@
 use mg_tensor::with_rng;
 use rand::RngExt;
 
+#[derive(Debug, Clone)]
 pub struct Genome {
     layers: Vec<usize>,
     weights: Vec<f32>,
 }
 
 impl Genome {
-    pub fn random(layers: &[usize]) -> Genome {
+    pub fn rand(layers: &[usize]) -> Genome {
         let layers = layers.to_vec();
         let n_weights = param_count(&layers);
         let weights = with_rng(|rng| {
@@ -46,6 +47,24 @@ impl Genome {
             activations = outputs
         }
         activations
+    }
+    pub fn mutate(&self, rate: f32, strength: f32) -> Genome {
+        assert!(
+            (0.0..=1.0).contains(&rate),
+            "rate should be a probability between 0 and 1"
+        );
+        let mut weights = self.weights.clone();
+        with_rng(|rng| {
+            for w in weights.iter_mut() {
+                if rng.random_bool(rate as f64) {
+                    *w += rng.random_range(-strength..=strength);
+                }
+            }
+        });
+        Genome {
+            layers: self.layers.clone(),
+            weights,
+        }
     }
 }
 pub fn param_count(layers: &[usize]) -> usize {
