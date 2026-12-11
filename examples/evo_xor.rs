@@ -17,10 +17,10 @@ fn main() {
             }
             fitness.push(-error);
         }
-        pop = pop.next_generation(&fitness, 10, 0.1, 0.5);
+        pop = pop.next_generation(&fitness, 10, 0.1);
         if i % 100 == 0 {
             let best = fitness.iter().copied().fold(f32::MIN, f32::max);
-            println!("fitness {}", best);
+            println!("fitness {}, sigma {}", best, pop.genomes()[0].sigma());
         }
     }
     for (send, _) in inputs.iter().zip(truths.iter()) {

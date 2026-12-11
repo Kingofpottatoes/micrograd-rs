@@ -1,10 +1,11 @@
-use mg_tensor::with_rng;
+use mg_tensor::{randn, with_rng};
 use rand::RngExt;
 
 #[derive(Debug, Clone)]
 pub struct Genome {
     layers: Vec<usize>,
     weights: Vec<f32>,
+    sigma: f32,
 }
 
 impl Genome {
@@ -18,11 +19,15 @@ impl Genome {
             }
             data
         });
-        Genome { layers, weights }
+        Genome { layers, weights, sigma:0.5 }
     }
     pub fn from_weights(layers: &[usize], weights: Vec<f32>) -> Genome {
+        assert_eq!(weights.len(),param_count(layers),"the number of weight isnt matching architechture :  weights {:?} , layers: {:?}",weights,layers);
         let layers = layers.to_vec();
-        Genome { layers, weights }
+        Genome { layers, weights, sigma:0.5 }
+    }
+    pub fn sigma(&self)->f32{
+        self.sigma
     }
     pub fn forward(&self, activations: &[f32]) -> Vec<f32> {
         assert_eq!(
@@ -48,22 +53,28 @@ impl Genome {
         }
         activations
     }
-    pub fn mutate(&self, rate: f32, strength: f32) -> Genome {
+    pub fn mutate(&self, rate: f32) -> Genome {
         assert!(
             (0.0..=1.0).contains(&rate),
             "rate should be a probability between 0 and 1"
         );
         let mut weights = self.weights.clone();
-        with_rng(|rng| {
+        let n=weights.len();
+        let sigma=with_rng(|rng| {
+            let z=randn(rng);
+            let sigma=(self.sigma*(z/(n as f32).sqrt()).exp()).max(1e-4);
             for w in weights.iter_mut() {
                 if rng.random_bool(rate as f64) {
-                    *w += rng.random_range(-strength..=strength);
+                    let z=randn(rng);
+                    *w += sigma*z;
                 }
             }
+            sigma
         });
         Genome {
             layers: self.layers.clone(),
             weights,
+            sigma,
         }
     }
 }

@@ -22,7 +22,6 @@ impl Population {
         fitness: &[f32],
         elite: usize,
         rate: f32,
-        strength: f32,
     ) -> Population {
         assert_eq!(fitness.len(), self.genomes.len());
         let n = fitness.len();
@@ -38,7 +37,7 @@ impl Population {
         }
         while genomes.len() < n {
             let k = with_rng(|rng| rng.random_range(0..elite));
-            genomes.push(self.genomes[indices[k]].mutate(rate, strength));
+            genomes.push(self.genomes[indices[k]].mutate(rate));
         }
         Population { genomes }
     }
