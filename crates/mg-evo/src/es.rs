@@ -58,23 +58,30 @@ impl OpenAiEs {
         }
         candidates
     }
-    pub fn tell(&mut self,fitness:&[f32]){
-        assert_eq!(fitness.len(),2*self.n_pairs,"you should have a fitness for every member of the population");
-        let s=centered_ranks(fitness);
-        let mut grad=vec![0.0; self.theta.len()];
-        for k in 0..grad.len(){
-            for i in 0..self.noise.len(){
-                grad[k]+=(s[2*i]-s[2*i +1])*self.noise[i][k];
+    pub fn tell(&mut self, fitness: &[f32]) {
+        assert_eq!(
+            fitness.len(),
+            2 * self.n_pairs,
+            "you should have a fitness for every member of the population"
+        );
+        let s = centered_ranks(fitness);
+        let mut grad = vec![0.0; self.theta.len()];
+        for k in 0..grad.len() {
+            for i in 0..self.noise.len() {
+                grad[k] += (s[2 * i] - s[2 * i + 1]) * self.noise[i][k];
             }
-            grad[k]=grad[k]/(2.0*self.n_pairs as f32*self.sigma);
-            self.theta[k]+=self.lr*grad[k];
+            grad[k] /= 2.0 * self.n_pairs as f32 * self.sigma;
+            self.theta[k] += self.lr * grad[k];
         }
     }
 }
 
 pub fn centered_ranks(fitness: &[f32]) -> Vec<f32> {
     let n = fitness.len();
-    assert!(n >= 2, "centered ranks need at least 2 fitness value, got {n}");
+    assert!(
+        n >= 2,
+        "centered ranks need at least 2 fitness value, got {n}"
+    );
     let mut indices: Vec<usize> = (0..n).collect();
     indices.sort_by(|&a, &b| fitness[a].partial_cmp(&fitness[b]).unwrap());
     let mut results = vec![0.0; n];
