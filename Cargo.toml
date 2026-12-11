@@ -13,6 +13,7 @@ mg-viz = { path = "crates/mg-viz", optional = true }
 mg-tensor = { path = "crates/mg-tensor" }
 mg-autograd = { path = "crates/mg-autograd" }
 mg-nn = { path = "crates/mg-nn" }
+mg-evo = { path = "crates/mg-evo" }
 
 [features]
 viz = ["dep:mg-viz"]
@@ -61,6 +62,9 @@ required-features = ["viz"]
 name = "cracks_eval"
 path = "examples/cracks/cracks_eval.rs"
 required-features = ["viz"]
+
+[[example]]
+name = "evo_xor"
 
 [dev-dependencies]
 image = "0.25.10"
