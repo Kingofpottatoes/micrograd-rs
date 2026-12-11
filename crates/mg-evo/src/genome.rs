@@ -19,15 +19,32 @@ impl Genome {
             }
             data
         });
-        Genome { layers, weights, sigma:0.5 }
+        Genome {
+            layers,
+            weights,
+            sigma: 0.5,
+        }
     }
     pub fn from_weights(layers: &[usize], weights: Vec<f32>) -> Genome {
-        assert_eq!(weights.len(),param_count(layers),"the number of weight isnt matching architechture :  weights {:?} , layers: {:?}",weights,layers);
+        assert_eq!(
+            weights.len(),
+            param_count(layers),
+            "the number of weight isnt matching architechture :  weights {:?} , layers: {:?}",
+            weights,
+            layers
+        );
         let layers = layers.to_vec();
-        Genome { layers, weights, sigma:0.5 }
+        Genome {
+            layers,
+            weights,
+            sigma: 0.5,
+        }
     }
-    pub fn sigma(&self)->f32{
+    pub fn sigma(&self) -> f32 {
         self.sigma
+    }
+    pub fn weights(&self) -> Vec<f32> {
+        self.weights.clone()
     }
     pub fn forward(&self, activations: &[f32]) -> Vec<f32> {
         assert_eq!(
@@ -59,14 +76,14 @@ impl Genome {
             "rate should be a probability between 0 and 1"
         );
         let mut weights = self.weights.clone();
-        let n=weights.len();
-        let sigma=with_rng(|rng| {
-            let z=randn(rng);
-            let sigma=(self.sigma*(z/(n as f32).sqrt()).exp()).max(1e-4);
+        let n = weights.len();
+        let sigma = with_rng(|rng| {
+            let z = randn(rng);
+            let sigma = (self.sigma * (z / (n as f32).sqrt()).exp()).max(1e-4);
             for w in weights.iter_mut() {
                 if rng.random_bool(rate as f64) {
-                    let z=randn(rng);
-                    *w += sigma*z;
+                    let z = randn(rng);
+                    *w += sigma * z;
                 }
             }
             sigma

@@ -26,11 +26,11 @@ pub fn manual_seed(seed: u64) {
 pub fn with_rng<R>(f: impl FnOnce(&mut StdRng) -> R) -> R {
     GLOBAL_RNG.with_borrow_mut(f)
 }
-pub fn randn(rng: &mut StdRng)->f32{
-    let u1=rng.random_range(0.0_f32..1.0);
-    let u1=1.0-u1;
-    let u2=rng.random_range(0.0_f32..1.0);
-    (-2.0*u1.ln()).sqrt()*(u2*2.0*PI).cos()
+pub fn randn(rng: &mut StdRng) -> f32 {
+    let u1 = rng.random_range(0.0_f32..1.0);
+    let u1 = 1.0 - u1;
+    let u2 = rng.random_range(0.0_f32..1.0);
+    (-2.0 * u1.ln()).sqrt() * (u2 * 2.0 * PI).cos()
 }
 #[derive(Debug, Clone)]
 pub struct Tensor {

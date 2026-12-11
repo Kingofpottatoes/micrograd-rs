@@ -17,12 +17,7 @@ impl Population {
     pub fn genomes(&self) -> &[Genome] {
         &self.genomes
     }
-    pub fn next_generation(
-        &self,
-        fitness: &[f32],
-        elite: usize,
-        rate: f32,
-    ) -> Population {
+    pub fn next_generation(&self, fitness: &[f32], elite: usize, rate: f32) -> Population {
         assert_eq!(fitness.len(), self.genomes.len());
         let n = fitness.len();
         assert!(
