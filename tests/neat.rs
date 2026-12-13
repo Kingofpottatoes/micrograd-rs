@@ -1,0 +1,52 @@
+use mg_evo::neat::genome::{NeatGenome, innovation_number, reset_innovations};
+
+#[test]
+fn innovation_number_give_the_same_if_they_are_equal() {
+    let from = rand::random_range(0..10);
+    let to = rand::random_range(0..10);
+    assert_eq!(innovation_number(from, to), innovation_number(from, to))
+}
+
+#[test]
+fn innovation_number_doesnt_give_the_same_if_they_are_not_equal() {
+    let from = rand::random_range(0..10);
+    let to = rand::random_range(0..10);
+    let mut from2 = rand::random_range(0..10);
+    let mut to2 = rand::random_range(0..10);
+    while (from, to) == (from2, to2) {
+        from2 = rand::random_range(0..10);
+        to2 = rand::random_range(0..10);
+    }
+    assert_ne!(innovation_number(from, to), innovation_number(from2, to2))
+}
+
+#[test]
+fn innovation_number_is_greater_after_a_reset() {
+    let from = rand::random_range(0..10);
+    let to = rand::random_range(0..10);
+    let n = innovation_number(from, to);
+    reset_innovations();
+    assert!(n < innovation_number(from, to));
+}
+#[test]
+fn neat_genome_new_give_the_right_number_of_nodes(){
+    let n_inputs=rand::random_range(0..10);
+    let n_outputs=rand::random_range(0..10);
+    let g=NeatGenome::new(n_inputs, n_outputs);
+    assert_eq!(g.nodes().len(),n_inputs+1+n_outputs)
+}
+#[test]
+fn neat_genome_new_give_the_right_number_of_connections(){
+    let n_inputs=rand::random_range(0..10);
+    let n_outputs=rand::random_range(0..10);
+    let g=NeatGenome::new(n_inputs, n_outputs);
+    assert_eq!(g.connections().len(),(n_inputs+1)*n_outputs)
+}
+#[test]
+fn same_genome_give_same_innovation_number(){
+    let g1=NeatGenome::new(1, 2);
+    let g2=NeatGenome::new(1, 2);
+    let g1_innovation_number:Vec<usize>=g1.connections().iter().map(|c| c.innovation()).collect();
+    let g2_innovation_number:Vec<usize>=g2.connections().iter().map(|c| c.innovation()).collect();
+    assert_eq!(g1_innovation_number,g2_innovation_number)
+}
