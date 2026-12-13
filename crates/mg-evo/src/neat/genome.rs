@@ -1,6 +1,6 @@
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
 };
 
 use mg_tensor::with_rng;
@@ -31,8 +31,8 @@ pub struct ConnGene {
     enabled: bool,
     innovation: usize,
 }
-impl ConnGene{
-    pub fn innovation(&self)->usize{
+impl ConnGene {
+    pub fn innovation(&self) -> usize {
         self.innovation
     }
 }
@@ -64,7 +64,7 @@ impl NeatGenome {
         }
         with_rng(|rng| {
             for from in 0..=n_inputs {
-                for to in (n_inputs+1)..=n_outputs+n_inputs {
+                for to in (n_inputs + 1)..=n_outputs + n_inputs {
                     connections.push(ConnGene {
                         from,
                         to,
@@ -78,11 +78,42 @@ impl NeatGenome {
 
         NeatGenome { nodes, connections }
     }
-    pub fn nodes(&self)->&[NodeGene]{
+    pub fn nodes(&self) -> &[NodeGene] {
         &self.nodes
     }
-    pub fn connections(&self)->&[ConnGene]{
+    pub fn connections(&self) -> &[ConnGene] {
         &self.connections
+    }
+    pub fn topological_order(&self) -> Vec<usize> {
+        let mut topo = Vec::new();
+        let mut queue: VecDeque<usize> = VecDeque::new();
+        let mut entries: HashMap<usize, usize> = HashMap::new();
+        for node in self.nodes.iter() {
+            entries.insert(node.id, 0);
+        }
+        for connection in self.connections.iter() {
+            if !connection.enabled {
+                continue;
+            }
+            *entries.get_mut(&connection.to).unwrap() += 1;
+        }
+        for node in self.nodes.iter() {
+            if entries[&node.id] == 0 {
+                queue.push_back(node.id);
+            }
+        }
+        while let Some(id) = queue.pop_front() {
+            topo.push(id);
+            for connection in self.connections.iter() {
+                if connection.enabled && connection.from == id {
+                    *entries.get_mut(&connection.to).unwrap() -= 1;
+                    if entries[&connection.to] == 0 {
+                        queue.push_back(connection.to);
+                    }
+                }
+            }
+        }
+        topo
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {

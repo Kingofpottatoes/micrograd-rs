@@ -29,24 +29,26 @@ fn innovation_number_is_greater_after_a_reset() {
     assert!(n < innovation_number(from, to));
 }
 #[test]
-fn neat_genome_new_give_the_right_number_of_nodes(){
-    let n_inputs=rand::random_range(0..10);
-    let n_outputs=rand::random_range(0..10);
-    let g=NeatGenome::new(n_inputs, n_outputs);
-    assert_eq!(g.nodes().len(),n_inputs+1+n_outputs)
+fn neat_genome_new_give_the_right_number_of_nodes() {
+    let n_inputs = rand::random_range(0..10);
+    let n_outputs = rand::random_range(0..10);
+    let g = NeatGenome::new(n_inputs, n_outputs);
+    assert_eq!(g.nodes().len(), n_inputs + 1 + n_outputs)
 }
 #[test]
-fn neat_genome_new_give_the_right_number_of_connections(){
-    let n_inputs=rand::random_range(0..10);
-    let n_outputs=rand::random_range(0..10);
-    let g=NeatGenome::new(n_inputs, n_outputs);
-    assert_eq!(g.connections().len(),(n_inputs+1)*n_outputs)
+fn neat_genome_new_give_the_right_number_of_connections() {
+    let n_inputs = rand::random_range(0..10);
+    let n_outputs = rand::random_range(0..10);
+    let g = NeatGenome::new(n_inputs, n_outputs);
+    assert_eq!(g.connections().len(), (n_inputs + 1) * n_outputs)
 }
 #[test]
-fn same_genome_give_same_innovation_number(){
-    let g1=NeatGenome::new(1, 2);
-    let g2=NeatGenome::new(1, 2);
-    let g1_innovation_number:Vec<usize>=g1.connections().iter().map(|c| c.innovation()).collect();
-    let g2_innovation_number:Vec<usize>=g2.connections().iter().map(|c| c.innovation()).collect();
-    assert_eq!(g1_innovation_number,g2_innovation_number)
+fn same_genome_give_same_innovation_number() {
+    let g1 = NeatGenome::new(1, 2);
+    let g2 = NeatGenome::new(1, 2);
+    let g1_innovation_number: Vec<usize> =
+        g1.connections().iter().map(|c| c.innovation()).collect();
+    let g2_innovation_number: Vec<usize> =
+        g2.connections().iter().map(|c| c.innovation()).collect();
+    assert_eq!(g1_innovation_number, g2_innovation_number)
 }
