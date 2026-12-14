@@ -1,4 +1,4 @@
-use mg_evo::neat::genome::{NeatGenome, innovation_number, reset_innovations};
+use mg_evo::{neat::genome::{NeatGenome, innovation_number, reset_innovations}};
 
 #[test]
 fn innovation_number_give_the_same_if_they_are_equal() {
@@ -51,4 +51,14 @@ fn same_genome_give_same_innovation_number() {
     let g2_innovation_number: Vec<usize> =
         g2.connections().iter().map(|c| c.innovation()).collect();
     assert_eq!(g1_innovation_number, g2_innovation_number)
+}
+#[test]
+fn neat_forward_unit_test(){
+    let mut g1 = NeatGenome::new(1, 1);
+    let innov1=g1.connections()[0].innovation();
+    let innov2=g1.connections()[1].innovation();
+    g1.set_weights(innov1, 2.0);
+    g1.set_weights(innov2, 0.5);
+    assert!((g1.forward(&[1.0])[0]-2.5_f32.tanh()).abs()<1e-4)
+
 }

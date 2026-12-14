@@ -1,6 +1,5 @@
 use std::{
-    cell::{Cell, RefCell},
-    collections::{HashMap, VecDeque},
+    cell::{Cell, RefCell}, collections::{HashMap, VecDeque}
 };
 
 use mg_tensor::with_rng;
@@ -77,6 +76,15 @@ impl NeatGenome {
         });
 
         NeatGenome { nodes, connections }
+    }
+    pub fn set_weights(&mut self,innovation:usize,weight:f32){
+        for connection in self.connections.iter_mut(){
+            if connection.innovation()==innovation{
+                connection.weight=weight;
+                return;
+            }
+        }
+        panic!("no connection with innovation {innovation}");
     }
     pub fn nodes(&self) -> &[NodeGene] {
         &self.nodes
