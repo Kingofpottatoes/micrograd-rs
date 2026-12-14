@@ -7,7 +7,7 @@ use mg_tensor::with_rng;
 use rand::RngExt;
 
 thread_local! {
-    static GLOBAL_COUNTER: Cell<usize> =  Cell::new(0);
+    static GLOBAL_COUNTER: Cell<usize> =  const { Cell::new(0) };
     static GLOBAL_GIVEN_NUMBERS:RefCell<HashMap<(usize,usize),usize>>=RefCell::new(HashMap::new());
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -114,6 +114,44 @@ impl NeatGenome {
             }
         }
         topo
+    }
+    pub fn forward(&self, inputs: &[f32]) -> Vec<f32> {
+        let n = self
+            .nodes
+            .iter()
+            .filter(|value| value.kind == NodeKind::Input)
+            .count();
+        assert_eq!(inputs.len(), n, "forward expected {} inputs nodes", n);
+        let order = self.topological_order();
+        let mut values_by_id = HashMap::new();
+        let mut kinds_by_id = HashMap::new();
+        for node in self.nodes.iter() {
+            kinds_by_id.insert(node.id, node.kind);
+        }
+        for id in order {
+            let value = match kinds_by_id[&id] {
+                NodeKind::Input => inputs[id],
+                NodeKind::Bias => 1.0,
+                NodeKind::Hidden | NodeKind::Output => {
+                    let mut sum: f32 = 0.0;
+                    for connection in self.connections.iter() {
+                        if connection.enabled && connection.to == id {
+                            sum += connection.weight * values_by_id[&connection.from];
+                        }
+                    }
+                    sum.tanh()
+                }
+            };
+            values_by_id.insert(id, value);
+        }
+        let mut output = Vec::new();
+        for node in self.nodes.iter() {
+            if node.kind != NodeKind::Output {
+                continue;
+            }
+            output.push(values_by_id[&node.id]);
+        }
+        output
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {
