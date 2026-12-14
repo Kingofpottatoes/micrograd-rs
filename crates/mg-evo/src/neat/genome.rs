@@ -1,5 +1,6 @@
 use std::{
-    cell::{Cell, RefCell}, collections::{HashMap, VecDeque}
+    cell::{Cell, RefCell},
+    collections::{HashMap, VecDeque},
 };
 
 use mg_tensor::with_rng;
@@ -33,6 +34,9 @@ pub struct ConnGene {
 impl ConnGene {
     pub fn innovation(&self) -> usize {
         self.innovation
+    }
+    pub fn enabled(&self) -> bool {
+        self.enabled
     }
 }
 #[derive(Debug, Clone)]
@@ -77,10 +81,10 @@ impl NeatGenome {
 
         NeatGenome { nodes, connections }
     }
-    pub fn set_weights(&mut self,innovation:usize,weight:f32){
-        for connection in self.connections.iter_mut(){
-            if connection.innovation()==innovation{
-                connection.weight=weight;
+    pub fn set_weights(&mut self, innovation: usize, weight: f32) {
+        for connection in self.connections.iter_mut() {
+            if connection.innovation() == innovation {
+                connection.weight = weight;
                 return;
             }
         }
@@ -160,6 +164,42 @@ impl NeatGenome {
             output.push(values_by_id[&node.id]);
         }
         output
+    }
+    pub fn add_node_mutation(&mut self) {
+        let indices: Vec<usize> = self
+            .connections
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| a.enabled)
+            .map(|(i, _)| i)
+            .collect();
+        if indices.is_empty() {
+            return;
+        }
+        let i = indices[with_rng(|rng| rng.random_range(0..indices.len()))];
+        let from = self.connections[i].from;
+        let to = self.connections[i].to;
+        let weight = self.connections[i].weight;
+        self.connections[i].enabled = false;
+        let id = self.nodes.iter().map(|a| a.id).max().unwrap() + 1;
+        self.nodes.push(NodeGene {
+            id,
+            kind: NodeKind::Hidden,
+        });
+        self.connections.push(ConnGene {
+            from,
+            to: id,
+            weight: 1.0,
+            enabled: true,
+            innovation: innovation_number(from, id),
+        });
+        self.connections.push(ConnGene {
+            from: id,
+            to,
+            weight,
+            enabled: true,
+            innovation: innovation_number(id, to),
+        });
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {

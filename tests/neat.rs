@@ -1,4 +1,4 @@
-use mg_evo::{neat::genome::{NeatGenome, innovation_number, reset_innovations}};
+use mg_evo::neat::genome::{NeatGenome, innovation_number, reset_innovations};
 
 #[test]
 fn innovation_number_give_the_same_if_they_are_equal() {
@@ -53,12 +53,30 @@ fn same_genome_give_same_innovation_number() {
     assert_eq!(g1_innovation_number, g2_innovation_number)
 }
 #[test]
-fn neat_forward_unit_test(){
+fn neat_forward_unit_test() {
     let mut g1 = NeatGenome::new(1, 1);
-    let innov1=g1.connections()[0].innovation();
-    let innov2=g1.connections()[1].innovation();
+    let innov1 = g1.connections()[0].innovation();
+    let innov2 = g1.connections()[1].innovation();
     g1.set_weights(innov1, 2.0);
     g1.set_weights(innov2, 0.5);
-    assert!((g1.forward(&[1.0])[0]-2.5_f32.tanh()).abs()<1e-4)
-
+    assert!((g1.forward(&[1.0])[0] - 2.5_f32.tanh()).abs() < 1e-4)
+}
+#[test]
+fn add_node_mutation_splits_a_connection() {
+    let mut g = NeatGenome::new(2, 1); // nodes: 0,1 input, 2 bias, 3 output
+    g.add_node_mutation();
+    assert_eq!(g.nodes().len(), 5);
+    assert_eq!(g.connections().len(), 5);
+    let disabled = g.connections().iter().filter(|c| !c.enabled()).count();
+    assert_eq!(disabled, 1);
+    let order = g.topological_order();
+    let pos_hidden = order.iter().position(|&id| id == 4).unwrap();
+    let pos_output = order.iter().position(|&id| id == 3).unwrap();
+    assert!(
+        pos_hidden < pos_output,
+        "hidden node must come before output, order: {:?}",
+        order
+    );
+    let out = g.forward(&[1.0, 0.0]);
+    assert_eq!(out.len(), 1);
 }
