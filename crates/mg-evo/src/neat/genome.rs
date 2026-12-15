@@ -4,7 +4,7 @@ use std::{
 };
 
 use mg_tensor::with_rng;
-use rand::RngExt;
+use rand::{RngExt, seq::SliceRandom};
 
 thread_local! {
     static GLOBAL_COUNTER: Cell<usize> =  const { Cell::new(0) };
@@ -200,6 +200,43 @@ impl NeatGenome {
             enabled: true,
             innovation: innovation_number(id, to),
         });
+    }
+    pub fn add_connection_mutation(&mut self) {
+        let mut candidates: Vec<(usize, usize)> = Vec::new();
+        for a in self.nodes.iter() {
+            for b in self.nodes.iter() {
+                if a.id == b.id
+                    || self
+                        .connections
+                        .iter()
+                        .any(|conn| conn.from == a.id && conn.to == b.id)
+                    || b.kind == NodeKind::Bias
+                    || b.kind == NodeKind::Input
+                    || a.kind == NodeKind::Output
+                {
+                    continue;
+                }
+                candidates.push((a.id, b.id));
+            }
+        }
+        if candidates.is_empty() {
+            return;
+        }
+        with_rng(|rng| candidates.shuffle(rng));
+        for (a, b) in candidates {
+            self.connections.push(ConnGene {
+                from: a,
+                to: b,
+                weight: with_rng(|rng| rng.random_range(-1.0..1.0)),
+                enabled: true,
+                innovation: innovation_number(a, b),
+            });
+            if self.topological_order().len() < self.nodes.len() {
+                self.connections.pop();
+                continue;
+            }
+            return;
+        }
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {

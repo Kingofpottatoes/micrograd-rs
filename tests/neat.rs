@@ -63,7 +63,7 @@ fn neat_forward_unit_test() {
 }
 #[test]
 fn add_node_mutation_splits_a_connection() {
-    let mut g = NeatGenome::new(2, 1); // nodes: 0,1 input, 2 bias, 3 output
+    let mut g = NeatGenome::new(2, 1);
     g.add_node_mutation();
     assert_eq!(g.nodes().len(), 5);
     assert_eq!(g.connections().len(), 5);
@@ -79,4 +79,28 @@ fn add_node_mutation_splits_a_connection() {
     );
     let out = g.forward(&[1.0, 0.0]);
     assert_eq!(out.len(), 1);
+}
+#[test]
+fn neat_connection_mutation_doesnt_add_connection_if_full() {
+    let mut g = NeatGenome::new(2, 1);
+    let n_conn = g.connections().len();
+    g.add_connection_mutation();
+    assert_eq!(n_conn, g.connections().len());
+}
+#[test]
+fn neat_connection_mutation_add_connection_if_not_full() {
+    let mut g = NeatGenome::new(2, 1);
+    let n_conn = g.connections().len();
+    g.add_node_mutation();
+    g.add_connection_mutation();
+    assert!(n_conn > g.connections().len());
+}
+#[test]
+fn neat_never_cycle() {
+    let mut g = NeatGenome::new(2, 1);
+    for _ in 0..20 {
+        g.add_node_mutation();
+        g.add_connection_mutation();
+        assert_eq!(g.topological_order().len(), g.nodes().len());
+    }
 }
