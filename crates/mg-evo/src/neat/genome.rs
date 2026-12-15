@@ -3,7 +3,7 @@ use std::{
     collections::{HashMap, VecDeque},
 };
 
-use mg_tensor::with_rng;
+use mg_tensor::{randn, with_rng};
 use rand::{RngExt, seq::SliceRandom};
 
 thread_local! {
@@ -18,12 +18,12 @@ pub enum NodeKind {
     Bias,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NodeGene {
     id: usize,
     kind: NodeKind,
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ConnGene {
     from: usize,
     to: usize,
@@ -39,7 +39,7 @@ impl ConnGene {
         self.enabled
     }
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct NeatGenome {
     nodes: Vec<NodeGene>,
     connections: Vec<ConnGene>,
@@ -237,6 +237,23 @@ impl NeatGenome {
             }
             return;
         }
+    }
+    pub fn mutate_weights(&mut self, rate: f32, sigma: f32) {
+        assert!(
+            (0.0..=1.0).contains(&rate),
+            "rate should be between 0 and 1"
+        );
+        with_rng(|rng| {
+            for conn in self.connections.iter_mut() {
+                if rng.random_bool(rate as f64) {
+                    if rng.random_bool(0.1) {
+                        conn.weight = rng.random_range(-1.0..1.0);
+                    } else {
+                        conn.weight += sigma * randn(rng);
+                    }
+                }
+            }
+        });
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {

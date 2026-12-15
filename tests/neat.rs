@@ -104,3 +104,10 @@ fn neat_never_cycle() {
         assert_eq!(g.topological_order().len(), g.nodes().len());
     }
 }
+#[test]
+fn neat_mutate_weight_0_rate_doesnt_change_anything() {
+    let mut g = NeatGenome::new(2, 1);
+    let g_before = g.clone();
+    g.mutate_weights(0.0, 0.5);
+    assert_eq!(g_before, g);
+}
