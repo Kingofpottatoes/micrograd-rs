@@ -93,7 +93,7 @@ fn neat_connection_mutation_add_connection_if_not_full() {
     let n_conn = g.connections().len();
     g.add_node_mutation();
     g.add_connection_mutation();
-    assert!(n_conn > g.connections().len());
+    assert!(n_conn < g.connections().len());
 }
 #[test]
 fn neat_never_cycle() {
