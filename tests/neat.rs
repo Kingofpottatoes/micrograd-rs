@@ -1,4 +1,4 @@
-use mg_evo::neat::genome::{NeatGenome, innovation_number, reset_innovations};
+use mg_evo::neat::genome::{NeatGenome, crossover, innovation_number, reset_innovations};
 
 #[test]
 fn innovation_number_give_the_same_if_they_are_equal() {
@@ -110,4 +110,16 @@ fn neat_mutate_weight_0_rate_doesnt_change_anything() {
     let g_before = g.clone();
     g.mutate_weights(0.0, 0.5);
     assert_eq!(g_before, g);
+}
+#[test]
+fn neat_crossover_innovation_number_are_those_of_the_best_parent() {
+    let mut g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    g1.add_node_mutation();
+    g1.add_connection_mutation();
+    let g = crossover(&g1, &g2);
+    let g1_innovation_number: Vec<usize> =
+        g1.connections().iter().map(|c| c.innovation()).collect();
+    let g_innovation_number: Vec<usize> = g.connections().iter().map(|c| c.innovation()).collect();
+    assert_eq!(g1_innovation_number, g_innovation_number);
 }

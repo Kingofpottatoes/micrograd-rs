@@ -276,3 +276,30 @@ pub fn reset_innovations() {
         table.clear();
     })
 }
+
+pub fn crossover(fitter: &NeatGenome, other: &NeatGenome) -> NeatGenome {
+    let mut innovation_table = HashMap::new();
+    for conn in other.connections.iter() {
+        innovation_table.insert(conn.innovation, conn);
+    }
+    let mut connections = Vec::new();
+    with_rng(|rng| {
+        for conn in fitter.connections.iter() {
+            if let Some(&o) = innovation_table.get(&conn.innovation) {
+                let mut chosen = conn;
+                if rng.random_bool(0.5) {
+                    chosen = o;
+                }
+                let mut child = chosen.clone();
+                if !conn.enabled || !o.enabled {
+                    child.enabled = rng.random_bool(0.25);
+                }
+                connections.push(child);
+            } else {
+                connections.push(conn.clone());
+            }
+        }
+    });
+    let nodes = fitter.nodes.clone();
+    NeatGenome { nodes, connections }
+}
