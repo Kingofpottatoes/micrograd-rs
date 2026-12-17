@@ -1,4 +1,7 @@
-use mg_evo::neat::genome::{NeatGenome, crossover, innovation_number, reset_innovations};
+use mg_evo::neat::{
+    genome::{NeatGenome, crossover, innovation_number, reset_innovations},
+    species::compatibility_distance,
+};
 
 #[test]
 fn innovation_number_give_the_same_if_they_are_equal() {
@@ -122,4 +125,38 @@ fn neat_crossover_innovation_number_are_those_of_the_best_parent() {
         g1.connections().iter().map(|c| c.innovation()).collect();
     let g_innovation_number: Vec<usize> = g.connections().iter().map(|c| c.innovation()).collect();
     assert_eq!(g1_innovation_number, g_innovation_number);
+}
+#[test]
+fn neat_compatibility_distance_of_himself_is_zero() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    assert_eq!(0.0, compatibility_distance(&g1, &g2, c1, c2, c3));
+}
+#[test]
+fn neat_compatibility_distance_is_symetrical() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    assert_eq!(
+        compatibility_distance(&g1, &g2, c1, c2, c3),
+        compatibility_distance(&g2, &g1, c1, c2, c3)
+    )
+}
+#[test]
+fn neat_compatibility_diastance_up_after_a_mutation() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut g3 = g1.clone();
+    g3.add_connection_mutation();
+    assert!(
+        compatibility_distance(&g3, &g2, c1, c2, c3) > compatibility_distance(&g2, &g1, c1, c2, c3)
+    )
 }

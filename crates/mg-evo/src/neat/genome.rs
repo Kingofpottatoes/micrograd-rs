@@ -38,6 +38,9 @@ impl ConnGene {
     pub fn enabled(&self) -> bool {
         self.enabled
     }
+    pub fn weight(&self) -> f32 {
+        self.weight
+    }
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct NeatGenome {
