@@ -1,6 +1,6 @@
 use mg_evo::neat::{
     genome::{NeatGenome, crossover, innovation_number, reset_innovations},
-    species::compatibility_distance,
+    species::{compatibility_distance, speciate},
 };
 
 #[test]
@@ -129,11 +129,10 @@ fn neat_crossover_innovation_number_are_those_of_the_best_parent() {
 #[test]
 fn neat_compatibility_distance_of_himself_is_zero() {
     let g1 = NeatGenome::new(2, 1);
-    let g2 = NeatGenome::new(2, 1);
     let c1 = rand::random_range(0.0..10.0);
     let c2 = rand::random_range(0.0..10.0);
     let c3 = rand::random_range(0.0..10.0);
-    assert_eq!(0.0, compatibility_distance(&g1, &g2, c1, c2, c3));
+    assert_eq!(0.0, compatibility_distance(&g1, &g1, c1, c2, c3));
 }
 #[test]
 fn neat_compatibility_distance_is_symetrical() {
@@ -155,8 +154,52 @@ fn neat_compatibility_diastance_up_after_a_mutation() {
     let c2 = rand::random_range(0.0..10.0);
     let c3 = rand::random_range(0.0..10.0);
     let mut g3 = g1.clone();
-    g3.add_connection_mutation();
+    g3.add_node_mutation();
     assert!(
         compatibility_distance(&g3, &g2, c1, c2, c3) > compatibility_distance(&g2, &g1, c1, c2, c3)
     )
+}
+
+#[test]
+fn neat_identical_genomes_give_one_species() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = g1.clone();
+    let g3 = g1.clone();
+    let g4 = g1.clone();
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut species = Vec::new();
+    let genomes = vec![g1, g2, g3, g4];
+    speciate(&genomes, &mut species, 3.0, c1, c2, c3);
+    assert_eq!(species.len(), 1)
+}
+#[test]
+fn neat_n_genomes_give_n_species_with_threshold_negative() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    let g3 = NeatGenome::new(2, 1);
+    let g4 = NeatGenome::new(2, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut species = Vec::new();
+    let genomes = vec![g1, g2, g3, g4];
+    speciate(&genomes, &mut species, -3.0, c1, c2, c3);
+    assert_eq!(species.len(), 4)
+}
+#[test]
+fn neat_species_genomes_len_is_equal_to_genomes_len() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 2);
+    let g3 = NeatGenome::new(3, 2);
+    let g4 = NeatGenome::new(4, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut species = Vec::new();
+    let genomes = vec![g1, g2, g3, g4];
+    speciate(&genomes, &mut species, 3.0, c1, c2, c3);
+    let species_genomes_n = species.iter().map(|s| s.members().len()).sum::<usize>();
+    assert_eq!(species_genomes_n, 4)
 }

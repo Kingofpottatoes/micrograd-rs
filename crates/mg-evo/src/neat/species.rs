@@ -1,3 +1,6 @@
+use mg_tensor::with_rng;
+use rand::RngExt;
+
 use crate::neat::genome::NeatGenome;
 use std::collections::HashMap;
 
@@ -45,11 +48,58 @@ pub fn compatibility_distance(a: &NeatGenome, b: &NeatGenome, c1: f32, c2: f32, 
             }
         }
     }
-    let n = a.connections().len().max(b.connections().len()) as f32;
+    let n = (a.connections().len().max(b.connections().len()) as f32).max(1.0);
     let w = if matching != 0 {
         weight_diff_sum / matching as f32
     } else {
         0.0
     };
     (c1 * excess as f32) / n + (c2 * disjoint as f32) / n + c3 * w
+}
+
+#[derive(Debug, Clone)]
+pub struct Species {
+    representative: NeatGenome,
+    members: Vec<usize>,
+}
+
+impl Species {
+    pub fn members(&self) -> &[usize] {
+        &self.members
+    }
+}
+pub fn speciate(
+    genomes: &[NeatGenome],
+    species: &mut Vec<Species>,
+    threshold: f32,
+    c1: f32,
+    c2: f32,
+    c3: f32,
+) {
+    for specie in species.iter_mut() {
+        specie.members.clear();
+    }
+    for (i, genome) in genomes.iter().enumerate() {
+        let mut placed = false;
+        for specie in species.iter_mut() {
+            if compatibility_distance(genome, &specie.representative, c1, c2, c3) < threshold {
+                specie.members.push(i);
+                placed = true;
+                break;
+            }
+        }
+        if !placed {
+            species.push(Species {
+                representative: genome.clone(),
+                members: vec![i],
+            });
+        }
+    }
+    species.retain(|specie| !specie.members.is_empty());
+    with_rng(|rng| {
+        for specie in species.iter_mut() {
+            let k = rng.random_range(0..specie.members.len());
+            specie.representative = genomes[specie.members[k]].clone();
+        }
+    });
 }
