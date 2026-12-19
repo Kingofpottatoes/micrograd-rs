@@ -304,5 +304,12 @@ pub fn crossover(fitter: &NeatGenome, other: &NeatGenome) -> NeatGenome {
         }
     });
     let nodes = fitter.nodes.clone();
-    NeatGenome { nodes, connections }
+    let mut child = NeatGenome { nodes, connections };
+    if child.topological_order().len() < child.nodes.len() {
+        for (child_conn, fitter_conn) in child.connections.iter_mut().zip(fitter.connections.iter())
+        {
+            child_conn.enabled = fitter_conn.enabled;
+        }
+    }
+    child
 }

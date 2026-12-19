@@ -28,6 +28,12 @@ impl NeatPopulation {
     pub fn genomes(&self) -> &[NeatGenome] {
         &self.genomes
     }
+    pub fn species(&self) -> &[Species] {
+        &self.species
+    }
+    pub fn species_count(&self) -> usize {
+        self.species.len()
+    }
     pub fn next_generation(&mut self, fitness: &[f32]) {
         assert_eq!(
             fitness.len(),
