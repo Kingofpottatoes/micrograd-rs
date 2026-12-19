@@ -6,14 +6,22 @@ use crate::neat::{
     species::{Species, offspring_counts, speciate},
 };
 
+const THRESHOLD_STEP: f32 = 0.3;
+
 pub struct NeatPopulation {
     genomes: Vec<NeatGenome>,
     species: Vec<Species>,
     threshold: f32,
+    target_species: usize,
 }
 
 impl NeatPopulation {
-    pub fn new(n_pop: usize, n_inputs: usize, n_outputs: usize, threshold: f32) -> NeatPopulation {
+    pub fn new(
+        n_pop: usize,
+        n_inputs: usize,
+        n_outputs: usize,
+        target_species: usize,
+    ) -> NeatPopulation {
         let mut genomes = Vec::with_capacity(n_pop);
         for _ in 0..n_pop {
             genomes.push(NeatGenome::new(n_inputs, n_outputs));
@@ -22,7 +30,8 @@ impl NeatPopulation {
         NeatPopulation {
             genomes,
             species,
-            threshold,
+            threshold: 3.0,
+            target_species,
         }
     }
     pub fn genomes(&self) -> &[NeatGenome] {
@@ -51,6 +60,13 @@ impl NeatPopulation {
         );
         let counts = offspring_counts(&self.species, fitness);
         let mut children = Vec::with_capacity(counts.iter().sum::<usize>());
+        if self.species.len() < self.target_species {
+            self.threshold -= THRESHOLD_STEP;
+        }
+        if self.species.len() > self.target_species {
+            self.threshold += THRESHOLD_STEP;
+        }
+        self.threshold = self.threshold.max(THRESHOLD_STEP);
         for (specie, &count) in self.species.iter().zip(counts.iter()) {
             if count == 0 {
                 continue;
