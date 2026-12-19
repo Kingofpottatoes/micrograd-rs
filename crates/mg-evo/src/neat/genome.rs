@@ -22,6 +22,7 @@ pub enum NodeKind {
 pub struct NodeGene {
     id: usize,
     kind: NodeKind,
+    activation: Activation,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConnGene {
@@ -48,6 +49,34 @@ pub struct NeatGenome {
     connections: Vec<ConnGene>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Activation {
+    Identity,
+    Tanh,
+    Sigmoid,
+    Relu,
+    Sin,
+}
+
+impl Activation {
+    const ALL: [Activation; 5] = [
+        Activation::Identity,
+        Activation::Relu,
+        Activation::Sigmoid,
+        Activation::Sin,
+        Activation::Tanh,
+    ];
+    pub fn apply(&self, x: f32) -> f32 {
+        match self {
+            Activation::Identity => x,
+            Activation::Relu => x.max(0.0),
+            Activation::Sigmoid => 1.0 / (1.0 + (-x).exp()),
+            Activation::Sin => x.sin(),
+            Activation::Tanh => x.tanh(),
+        }
+    }
+}
+
 impl NeatGenome {
     pub fn new(n_inputs: usize, n_outputs: usize) -> NeatGenome {
         let mut nodes = Vec::new();
@@ -56,16 +85,19 @@ impl NeatGenome {
             nodes.push(NodeGene {
                 id,
                 kind: NodeKind::Input,
+                activation: Activation::Identity,
             });
         }
         nodes.push(NodeGene {
             id: n_inputs,
             kind: NodeKind::Bias,
+            activation: Activation::Identity,
         });
         for k in 0..n_outputs {
             nodes.push(NodeGene {
                 id: k + n_inputs + 1,
                 kind: NodeKind::Output,
+                activation: Activation::Tanh,
             });
         }
         with_rng(|rng| {
@@ -140,8 +172,10 @@ impl NeatGenome {
         let order = self.topological_order();
         let mut values_by_id = HashMap::new();
         let mut kinds_by_id = HashMap::new();
+        let mut activations_by_id = HashMap::new();
         for node in self.nodes.iter() {
             kinds_by_id.insert(node.id, node.kind);
+            activations_by_id.insert(node.id, node.activation);
         }
         for id in order {
             let value = match kinds_by_id[&id] {
@@ -154,7 +188,7 @@ impl NeatGenome {
                             sum += connection.weight * values_by_id[&connection.from];
                         }
                     }
-                    sum.tanh()
+                    activations_by_id[&id].apply(sum)
                 }
             };
             values_by_id.insert(id, value);
@@ -188,6 +222,7 @@ impl NeatGenome {
         self.nodes.push(NodeGene {
             id,
             kind: NodeKind::Hidden,
+            activation: Activation::Identity,
         });
         self.connections.push(ConnGene {
             from,
@@ -240,6 +275,19 @@ impl NeatGenome {
             }
             return;
         }
+    }
+    pub fn mutate_activation(&mut self, rate: f32) {
+        assert!(
+            (0.0..=1.0).contains(&rate),
+            "rate should be between 0 and 1"
+        );
+        with_rng(|rng| {
+            for node in self.nodes.iter_mut() {
+                if node.kind == NodeKind::Hidden && rng.random_bool(rate as f64) {
+                    node.activation = Activation::ALL[rng.random_range(0..Activation::ALL.len())]
+                }
+            }
+        });
     }
     pub fn mutate_weights(&mut self, rate: f32, sigma: f32) {
         assert!(

@@ -100,6 +100,7 @@ impl NeatPopulation {
                 if add_connection {
                     child.add_connection_mutation();
                 }
+                child.mutate_activation(0.1);
                 child.mutate_weights(0.8, 0.5);
                 children.push(child);
             }

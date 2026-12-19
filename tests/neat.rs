@@ -1,5 +1,5 @@
 use mg_evo::neat::{
-    genome::{NeatGenome, crossover, innovation_number, reset_innovations},
+    genome::{Activation, NeatGenome, crossover, innovation_number, reset_innovations},
     species::{compatibility_distance, offspring_counts, speciate},
 };
 
@@ -222,4 +222,16 @@ fn neat_offspring_count() {
         offspring_counts(&species, &fitness).iter().sum::<usize>(),
         4
     );
+}
+#[test]
+fn activation_relu_check() {
+    assert_eq!(Activation::Relu.apply(-2.0), 0.0)
+}
+#[test]
+fn activation_identity_check() {
+    assert_eq!(Activation::Identity.apply(3.0), 3.0)
+}
+#[test]
+fn activation_sigmoid_check() {
+    assert_eq!(Activation::Sigmoid.apply(0.0), 0.5)
 }
