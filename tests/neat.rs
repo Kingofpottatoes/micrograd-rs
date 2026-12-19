@@ -1,6 +1,6 @@
 use mg_evo::neat::{
     genome::{NeatGenome, crossover, innovation_number, reset_innovations},
-    species::{compatibility_distance, speciate},
+    species::{compatibility_distance, offspring_counts, speciate},
 };
 
 #[test]
@@ -202,4 +202,24 @@ fn neat_species_genomes_len_is_equal_to_genomes_len() {
     speciate(&genomes, &mut species, 3.0, c1, c2, c3);
     let species_genomes_n = species.iter().map(|s| s.members().len()).sum::<usize>();
     assert_eq!(species_genomes_n, 4)
+}
+#[test]
+fn neat_offspring_count() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 2);
+    let g3 = NeatGenome::new(3, 2);
+    let g4 = NeatGenome::new(4, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut species = Vec::new();
+    let genomes = vec![g1, g2, g3, g4];
+    speciate(&genomes, &mut species, 3.0, c1, c2, c3);
+    let fitness = (0..4)
+        .map(|_| rand::random_range(0.0..10.0))
+        .collect::<Vec<f32>>();
+    assert_eq!(
+        offspring_counts(&species, &fitness).iter().sum::<usize>(),
+        4
+    );
 }

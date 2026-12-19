@@ -103,3 +103,44 @@ pub fn speciate(
         }
     });
 }
+
+pub fn offspring_counts(species: &[Species], fitness: &[f32]) -> Vec<usize> {
+    if species.is_empty() {
+        return Vec::new();
+    }
+    let mut means = Vec::new();
+    let mut species_pop_size = Vec::new();
+    let mut pop_size = 0;
+    for specie in species.iter() {
+        let mut fitness_mean = 0.0;
+        for &i in specie.members.iter() {
+            fitness_mean += fitness[i];
+        }
+        fitness_mean /= specie.members.len() as f32;
+        pop_size += specie.members.len();
+        means.push(fitness_mean);
+    }
+    let mut total = means.iter().sum::<f32>();
+    if total == 0.0 {
+        means = vec![1.0; means.len()];
+        total = means.len() as f32;
+    }
+    for mean in means.iter() {
+        species_pop_size.push(((mean / total) * pop_size as f32).round() as usize);
+    }
+    let specie_pop_size_sum = species_pop_size.iter().sum::<usize>();
+    let mut best_index = 0;
+    let mut best_mean = means[best_index];
+    for (i, mean) in means.iter().enumerate() {
+        if *mean > best_mean {
+            best_index = i;
+            best_mean = *mean
+        }
+    }
+    if specie_pop_size_sum < pop_size {
+        species_pop_size[best_index] += pop_size - specie_pop_size_sum;
+    } else if specie_pop_size_sum > pop_size {
+        species_pop_size[best_index] -= specie_pop_size_sum - pop_size;
+    }
+    species_pop_size
+}
