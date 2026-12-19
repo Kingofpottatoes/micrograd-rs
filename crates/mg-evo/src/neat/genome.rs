@@ -1,6 +1,6 @@
 use std::{
     cell::{Cell, RefCell},
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
 };
 
 use mg_tensor::{randn, with_rng};
@@ -305,6 +305,92 @@ impl NeatGenome {
                 }
             }
         });
+    }
+    pub fn to_dot(&self) -> String {
+        let mut graph = "digraph {\nrankdir=LR\n".to_string();
+        for node in self.nodes.iter() {
+            let id = node.id;
+            graph.push_str(&format!(
+                "n{id} [label=\"{:?}\\n{:?}\"];\n",
+                node.kind, node.activation
+            ));
+        }
+        for conn in self.connections.iter() {
+            if !conn.enabled {
+                continue;
+            }
+            let from = conn.from;
+            let to = conn.to;
+            let w = conn.weight;
+            graph.push_str(&format!("n{from} -> n{to} [label=\"w : {w:.2}\"]"));
+        }
+        graph.push_str("}\n");
+        graph
+    }
+    pub fn reachable_from_input(&self) -> HashSet<usize> {
+        let mut visited = HashSet::new();
+        let mut queue = VecDeque::new();
+        for node in self.nodes.iter() {
+            if node.kind == NodeKind::Input || node.kind == NodeKind::Bias {
+                visited.insert(node.id);
+                queue.push_back(node.id);
+            }
+        }
+        while let Some(id) = queue.pop_front() {
+            for conn in self.connections.iter() {
+                if !conn.enabled || conn.from != id {
+                    continue;
+                }
+                if visited.insert(conn.to) {
+                    queue.push_back(conn.to);
+                }
+            }
+        }
+        visited
+    }
+    pub fn reaching_outputs(&self) -> HashSet<usize> {
+        let mut visited = HashSet::new();
+        let mut queue = VecDeque::new();
+        for node in self.nodes.iter() {
+            if node.kind == NodeKind::Output {
+                visited.insert(node.id);
+                queue.push_back(node.id);
+            }
+        }
+        while let Some(id) = queue.pop_front() {
+            for conn in self.connections.iter() {
+                if !conn.enabled || conn.to != id {
+                    continue;
+                }
+                if visited.insert(conn.from) {
+                    queue.push_back(conn.from);
+                }
+            }
+        }
+        visited
+    }
+    pub fn pruned(&self) -> NeatGenome {
+        let from_inputs = self.reachable_from_input();
+        let from_outputs = self.reaching_outputs();
+        let nodes = self
+            .nodes
+            .iter()
+            .filter(|&node| {
+                node.kind == NodeKind::Input
+                    || node.kind == NodeKind::Bias
+                    || node.kind == NodeKind::Output
+                    || (from_inputs.contains(&node.id) && from_outputs.contains(&node.id))
+            })
+            .cloned()
+            .collect::<Vec<NodeGene>>();
+        let kept = nodes.iter().map(|n| n.id).collect::<HashSet<usize>>();
+        let mut connections = Vec::new();
+        for conn in self.connections.iter() {
+            if kept.contains(&conn.from) && kept.contains(&conn.to) && conn.enabled {
+                connections.push(conn.clone());
+            }
+        }
+        NeatGenome { nodes, connections }
     }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {

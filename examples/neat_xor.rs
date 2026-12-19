@@ -33,4 +33,6 @@ fn main() {
         let pred = best_genome.forward(send);
         println!("pred :{}", pred[0]);
     }
+    let graph = best_genome.pruned().to_dot();
+    std::fs::write("plot_results/graph_neat.dot", graph).unwrap();
 }
