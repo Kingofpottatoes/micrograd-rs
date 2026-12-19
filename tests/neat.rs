@@ -235,3 +235,10 @@ fn activation_identity_check() {
 fn activation_sigmoid_check() {
     assert_eq!(Activation::Sigmoid.apply(0.0), 0.5)
 }
+#[test]
+fn pruned_graph_forward_is_the_same_as_forward() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = g1.pruned();
+    let inputs = [1.0, 0.0];
+    assert_eq!(g1.forward(&inputs), g2.forward(&inputs));
+}
