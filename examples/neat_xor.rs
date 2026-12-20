@@ -1,4 +1,4 @@
-use mg_evo::neat::{genome::NeatGenome, population::NeatPopulation};
+use mg_evo::neat::{config::NeatConfig, genome::NeatGenome, population::NeatPopulation};
 use mg_tensor::manual_seed;
 
 fn main() {
@@ -6,7 +6,8 @@ fn main() {
     std::fs::create_dir_all("plot_results").unwrap();
     let inputs = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]; //inputs data
     let truths: [f32; 4] = [0.0, 1.0, 1.0, 0.0]; //expected output
-    let mut pop = NeatPopulation::new(150, 2, 1, 10);
+    let config = NeatConfig::default();
+    let mut pop = NeatPopulation::new(150, 2, 1, config);
     let mut best_genome = NeatGenome::new(0, 0);
     let mut best_fitness = f32::NEG_INFINITY;
     for i in 0..1000 {

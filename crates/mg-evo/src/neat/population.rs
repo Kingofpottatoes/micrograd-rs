@@ -2,17 +2,16 @@ use mg_tensor::with_rng;
 use rand::RngExt;
 
 use crate::neat::{
+    config::NeatConfig,
     genome::{NeatGenome, crossover, reset_innovations},
     species::{Species, offspring_counts, speciate},
 };
-
-const THRESHOLD_STEP: f32 = 0.3;
 
 pub struct NeatPopulation {
     genomes: Vec<NeatGenome>,
     species: Vec<Species>,
     threshold: f32,
-    target_species: usize,
+    config: NeatConfig,
 }
 
 impl NeatPopulation {
@@ -20,7 +19,7 @@ impl NeatPopulation {
         n_pop: usize,
         n_inputs: usize,
         n_outputs: usize,
-        target_species: usize,
+        config: NeatConfig,
     ) -> NeatPopulation {
         let mut genomes = Vec::with_capacity(n_pop);
         for _ in 0..n_pop {
@@ -30,8 +29,8 @@ impl NeatPopulation {
         NeatPopulation {
             genomes,
             species,
-            threshold: 3.0,
-            target_species,
+            threshold: config.threshold_init,
+            config,
         }
     }
     pub fn genomes(&self) -> &[NeatGenome] {
@@ -54,19 +53,19 @@ impl NeatPopulation {
             &self.genomes,
             &mut self.species,
             self.threshold,
-            1.0,
-            1.0,
-            0.4,
+            self.config.c1,
+            self.config.c2,
+            self.config.c3,
         );
         let counts = offspring_counts(&self.species, fitness);
         let mut children = Vec::with_capacity(counts.iter().sum::<usize>());
-        if self.species.len() < self.target_species {
-            self.threshold -= THRESHOLD_STEP;
+        if self.species.len() < self.config.target_species {
+            self.threshold -= self.config.threshold_step;
         }
-        if self.species.len() > self.target_species {
-            self.threshold += THRESHOLD_STEP;
+        if self.species.len() > self.config.target_species {
+            self.threshold += self.config.threshold_step;
         }
-        self.threshold = self.threshold.max(THRESHOLD_STEP);
+        self.threshold = self.threshold.max(self.config.threshold_min);
         for (specie, &count) in self.species.iter().zip(counts.iter()) {
             if count == 0 {
                 continue;
@@ -74,15 +73,17 @@ impl NeatPopulation {
             let mut members = specie.members().to_vec();
             members.sort_by(|&a, &b| fitness[b].partial_cmp(&fitness[a]).unwrap());
             children.push(self.genomes[members[0]].clone());
-            let parents_i = members.len().div_ceil(2);
+            let parents_i = (members.len() as f32 * self.config.survival_ratio)
+                .ceil()
+                .max(1.0) as usize;
             for _ in 0..count - 1 {
                 let (p1, p2, do_crossover, add_node, add_connection) = with_rng(|rng| {
                     (
                         rng.random_range(0..parents_i),
                         rng.random_range(0..parents_i),
-                        rng.random_bool(0.75),
-                        rng.random_bool(0.03),
-                        rng.random_bool(0.05),
+                        rng.random_bool(self.config.crossover_prob as f64),
+                        rng.random_bool(self.config.add_node_prob as f64),
+                        rng.random_bool(self.config.add_connection_prob as f64),
                     )
                 });
                 let mut child = if do_crossover {
@@ -100,8 +101,8 @@ impl NeatPopulation {
                 if add_connection {
                     child.add_connection_mutation();
                 }
-                child.mutate_activation(0.1);
-                child.mutate_weights(0.8, 0.5);
+                child.mutate_activation(self.config.activation_mutation_rate);
+                child.mutate_weights(self.config.weight_mutation_rate, self.config.weight_sigma);
                 children.push(child);
             }
         }
