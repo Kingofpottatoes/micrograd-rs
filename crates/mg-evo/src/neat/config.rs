@@ -35,3 +35,37 @@ impl Default for NeatConfig {
         }
     }
 }
+
+impl NeatConfig {
+    ///survival rate =0 -> only the best parent is kept
+    pub fn validate(&self) {
+        assert!(
+            (0.0..=1.0).contains(&self.weight_mutation_rate),
+            "weight mutate rate should be between 0 and 1"
+        );
+        assert!(
+            (0.0..=1.0).contains(&self.add_node_prob),
+            "add node prob should be between 0 and 1"
+        );
+        assert!(
+            (0.0..=1.0).contains(&self.add_connection_prob),
+            "add connection prob should be between 0 and 1"
+        );
+        assert!(
+            (0.0..=1.0).contains(&self.crossover_prob),
+            "crossover prob should be between 0 and 1"
+        );
+        assert!(
+            (0.0..=1.0).contains(&self.survival_ratio),
+            "survival_ratio should be between 0 and 1"
+        );
+        assert!(
+            (0.0..=1.0).contains(&self.activation_mutation_rate),
+            "activation mutation rate should be between 0 and 1"
+        );
+        assert!(self.weight_sigma >= 0.0, "weight sigma should be >=0");
+        assert!(self.threshold_step > 0.0, "threshold step should be >0");
+        assert!(self.threshold_min >= 0.0, "threshold min should be >=0");
+        assert!(self.target_species >= 1, "target species should be >=0");
+    }
+}

@@ -21,6 +21,7 @@ impl NeatPopulation {
         n_outputs: usize,
         config: NeatConfig,
     ) -> NeatPopulation {
+        config.validate();
         let mut genomes = Vec::with_capacity(n_pop);
         for _ in 0..n_pop {
             genomes.push(NeatGenome::new(n_inputs, n_outputs));
