@@ -324,19 +324,39 @@ impl NeatGenome {
         let mut graph = "digraph {\nrankdir=LR\n".to_string();
         for node in self.nodes.iter() {
             let id = node.id;
-            graph.push_str(&format!(
-                "n{id} [label=\"{:?}\\n{:?}\"];\n",
-                node.kind, node.activation
-            ));
+            if node.kind == NodeKind::Bias
+                && !self
+                    .connections
+                    .iter()
+                    .any(|conn| conn.enabled && conn.from == id)
+            {
+                continue;
+            }
+            let shape = match node.kind {
+                NodeKind::Bias => "diamond",
+                NodeKind::Hidden => "circle",
+                NodeKind::Input => "box",
+                NodeKind::Output => "doublecircle",
+            };
+            let label = if node.activation != Activation::Identity {
+                format!("{id}: {:?}\\n{:?}", node.kind, node.activation)
+            } else {
+                format!("{id}: {:?}", node.kind)
+            };
+            graph.push_str(&format!("n{id} [label=\"{}\", shape={}];\n", label, shape));
         }
         for conn in self.connections.iter() {
             if !conn.enabled {
                 continue;
             }
+            let color = if conn.weight >= 0.0 { "blue" } else { "red" };
+            let penwidth = (1.0 + conn.weight.abs()).min(5.0);
             let from = conn.from;
             let to = conn.to;
             let w = conn.weight;
-            graph.push_str(&format!("n{from} -> n{to} [label=\"w : {w:.2}\"]"));
+            graph.push_str(&format!(
+                "n{from} -> n{to} [label=\"w : {w:.2}\", color={color}, penwidth={penwidth:.2}];\n"
+            ));
         }
         graph.push_str("}\n");
         graph
