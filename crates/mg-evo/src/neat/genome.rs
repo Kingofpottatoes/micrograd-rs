@@ -3,8 +3,11 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
 };
 
-use mg_tensor::{randn, with_rng};
+use mg_autograd::Var;
+use mg_tensor::{Tensor, randn, with_rng};
 use rand::{RngExt, seq::SliceRandom};
+
+use crate::neat::trainable::TrainableNeat;
 
 thread_local! {
     static GLOBAL_COUNTER: Cell<usize> =  const { Cell::new(0) };
@@ -20,17 +23,17 @@ pub enum NodeKind {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeGene {
-    id: usize,
-    kind: NodeKind,
-    activation: Activation,
+    pub(crate) id: usize,
+    pub(crate) kind: NodeKind,
+    pub(crate) activation: Activation,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct ConnGene {
-    from: usize,
-    to: usize,
-    weight: f32,
-    enabled: bool,
-    innovation: usize,
+    pub(crate) from: usize,
+    pub(crate) to: usize,
+    pub(crate) weight: f32,
+    pub(crate) enabled: bool,
+    pub(crate) innovation: usize,
 }
 impl ConnGene {
     pub fn innovation(&self) -> usize {
@@ -45,8 +48,8 @@ impl ConnGene {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct NeatGenome {
-    nodes: Vec<NodeGene>,
-    connections: Vec<ConnGene>,
+    pub(crate) nodes: Vec<NodeGene>,
+    pub(crate) connections: Vec<ConnGene>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -305,6 +308,17 @@ impl NeatGenome {
                 }
             }
         });
+    }
+    pub fn to_trainable(&self) -> TrainableNeat {
+        let genome = self.clone();
+        let mut weights = Vec::new();
+        for conn in self.connections.iter() {
+            if !conn.enabled {
+                continue;
+            }
+            weights.push(Var::new(Tensor::fill([1, 1], conn.weight)));
+        }
+        TrainableNeat { genome, weights }
     }
     pub fn to_dot(&self) -> String {
         let mut graph = "digraph {\nrankdir=LR\n".to_string();

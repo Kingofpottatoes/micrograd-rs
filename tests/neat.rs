@@ -1,7 +1,9 @@
+use mg_autograd::Var;
 use mg_evo::neat::{
     genome::{Activation, NeatGenome, crossover, innovation_number, reset_innovations},
     species::{compatibility_distance, offspring_counts, speciate},
 };
+use mg_tensor::Tensor;
 
 #[test]
 fn innovation_number_give_the_same_if_they_are_equal() {
@@ -245,4 +247,38 @@ fn pruned_graph_forward_is_the_same_as_forward() {
     let g2 = g1.pruned();
     let inputs = [1.0, 0.0];
     assert_eq!(g1.forward(&inputs), g2.forward(&inputs));
+}
+
+//---------------
+// TRAINABLE NEAT
+//---------------
+#[test]
+fn to_train_then_write_back_give_the_same_genome() {
+    let mut g1 = NeatGenome::new(2, 1);
+    for _ in 0..20 {
+        g1.add_node_mutation();
+        g1.add_connection_mutation();
+        g1.mutate_activation(1.0)
+    }
+    let g2 = g1.to_trainable().write_back();
+    assert_eq!(g1, g2);
+}
+#[test]
+fn both_forward_give_the_same_result() {
+    let mut g1 = NeatGenome::new(2, 1);
+    for _ in 0..20 {
+        g1.add_node_mutation();
+        g1.add_connection_mutation();
+        g1.mutate_activation(1.0)
+    }
+    let g2 = g1.to_trainable();
+    let inputs2 = [
+        Var::new(Tensor::from_vec(vec![1.0], [1, 1])),
+        Var::new(Tensor::from_vec(vec![0.0], [1, 1])),
+    ];
+    let inputs = [1.0, 0.0];
+    assert_eq!(
+        g1.forward(&inputs)[0],
+        g2.forward(&inputs2)[0].data().get([0, 0])
+    );
 }
