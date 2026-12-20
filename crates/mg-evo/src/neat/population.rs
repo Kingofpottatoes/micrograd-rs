@@ -37,6 +37,9 @@ impl NeatPopulation {
     pub fn genomes(&self) -> &[NeatGenome] {
         &self.genomes
     }
+    pub fn genomes_mut(&mut self) -> &mut [NeatGenome] {
+        &mut self.genomes
+    }
     pub fn species(&self) -> &[Species] {
         &self.species
     }

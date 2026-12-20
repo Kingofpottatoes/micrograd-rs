@@ -1,4 +1,5 @@
 use mg_autograd::Var;
+use mg_nn::optimizer::{Adam, Optimizer};
 use mg_tensor::Tensor;
 use std::collections::HashMap;
 
@@ -81,4 +82,23 @@ impl TrainableNeat {
         }
         genome
     }
+}
+
+pub fn fine_tune(
+    genome: &NeatGenome,
+    inputs: &[Var],
+    loss_fn: impl Fn(&[Var]) -> Var,
+    steps: usize,
+    lr: f32,
+) -> NeatGenome {
+    let trained = genome.to_trainable();
+    let mut adam = Adam::new(trained.parameters(), lr);
+    for _ in 0..steps {
+        let output = trained.forward(inputs);
+        let loss = loss_fn(&output);
+        adam.zero_grad();
+        loss.backward();
+        adam.step();
+    }
+    trained.write_back()
 }

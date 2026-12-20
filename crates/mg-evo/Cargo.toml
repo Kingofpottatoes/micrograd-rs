@@ -7,3 +7,4 @@ edition = "2024"
 rand = "0.10.4"
 mg-tensor = { path = "../mg-tensor" }
 mg-autograd = { path = "../mg-autograd" }
+mg-nn = { path = "../mg-nn" }
