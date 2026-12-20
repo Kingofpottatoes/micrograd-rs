@@ -6,6 +6,7 @@ use micrograd_rs::tensor::Tensor;
 use micrograd_rs::visualizer::plot_decision_boundary;
 
 fn main() {
+    std::fs::create_dir_all("plot_results").unwrap();
     let n_step = 3000;
     let lr = 0.05;
     let n_data_per_class = 30;

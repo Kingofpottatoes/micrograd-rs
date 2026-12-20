@@ -3,6 +3,7 @@ use mg_tensor::manual_seed;
 
 fn main() {
     manual_seed(0);
+    std::fs::create_dir_all("plot_results").unwrap();
     let inputs = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]; //inputs data
     let truths: [f32; 4] = [0.0, 1.0, 1.0, 0.0]; //expected output
     let mut pop = NeatPopulation::new(150, 2, 1, 10);
