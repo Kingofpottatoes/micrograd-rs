@@ -28,11 +28,21 @@ fn main() {
         [4, 1],
     ));
     let target = Var::new(Tensor::from_vec(truths.to_vec(), [4, 1]));
+    let start = std::time::Instant::now();
     for i in 0..100 {
         let mut trained_genomes = Vec::new();
         //finding the best architecture
         let mut fitness = Vec::with_capacity(100);
-        for genome in pop.genomes() {
+        let results = pop.evaluate(|genome| {
+            let x1 = Var::new(Tensor::from_vec(
+                inputs.iter().map(|a| a[0]).collect(),
+                [4, 1],
+            ));
+            let x2 = Var::new(Tensor::from_vec(
+                inputs.iter().map(|a| a[1]).collect(),
+                [4, 1],
+            ));
+            let target = Var::new(Tensor::from_vec(truths.to_vec(), [4, 1]));
             let trained = fine_tune(
                 genome,
                 &[x1.clone(), x2.clone()],
@@ -46,7 +56,10 @@ fn main() {
                 error += (pred[0] - truth).powi(2);
             }
             let g_fitness = 16.0 - error;
-            if (g_fitness) > best_fitness {
+            (g_fitness, trained)
+        });
+        for (g_fitness, trained) in results {
+            if g_fitness > best_fitness {
                 best_fitness = g_fitness;
                 best_genome = trained.clone();
             }
@@ -93,6 +106,7 @@ fn main() {
         println!("output: {:?}", pred);
         error += (pred[0] - truth).powi(2);
     }
+    println!("{:?}", start.elapsed());
     let g_fitness = 16.0 - error;
     println!("before {best_fitness}, after:{g_fitness}");
 }

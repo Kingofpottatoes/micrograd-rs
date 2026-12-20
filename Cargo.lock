@@ -869,6 +869,7 @@ dependencies = [
  "mg-nn",
  "mg-tensor",
  "rand 0.10.4",
+ "rayon",
  "serde",
  "serde_json",
 ]

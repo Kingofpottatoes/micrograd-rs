@@ -1,11 +1,11 @@
-use mg_tensor::with_rng;
-use rand::RngExt;
-
 use crate::neat::{
     config::NeatConfig,
     genome::{NeatGenome, crossover, reset_innovations},
     species::{Species, offspring_counts, speciate},
 };
+use mg_tensor::with_rng;
+use rand::RngExt;
+use rayon::prelude::*;
 
 pub struct NeatPopulation {
     genomes: Vec<NeatGenome>,
@@ -112,5 +112,8 @@ impl NeatPopulation {
             }
         }
         self.genomes = children;
+    }
+    pub fn evaluate<T: Send>(&self, fitness_fn: impl Fn(&NeatGenome) -> T + Sync) -> Vec<T> {
+        self.genomes.par_iter().map(&fitness_fn).collect()
     }
 }
