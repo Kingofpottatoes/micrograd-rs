@@ -24,6 +24,21 @@ fn tanh_grad() {
         cols
     );
 }
+#[test]
+fn sin_grad() {
+    let rows = rand::random_range(1..10);
+    let cols = rand::random_range(1..10);
+    let t = Tensor::rand(vec![rows, cols]);
+    let w = Var::new(Tensor::rand(vec![rows, cols]));
+    let error = check_grad(|v| v.sin().mul_elem(&w).sum(), &t);
+    assert!(
+        error < 1e-2,
+        "max error: {} (rows={}, cols={})",
+        error,
+        rows,
+        cols
+    );
+}
 
 #[test]
 fn tanh_n_d_grad() {

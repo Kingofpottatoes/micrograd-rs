@@ -238,7 +238,7 @@ fn activation_sigmoid_check() {
 #[test]
 fn pruned_graph_forward_is_the_same_as_forward() {
     let mut g1 = NeatGenome::new(2, 1);
-    for _ in 0..20{
+    for _ in 0..20 {
         g1.add_node_mutation();
         g1.add_connection_mutation();
     }

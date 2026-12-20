@@ -1,5 +1,5 @@
 use crate::ops::Op;
-use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Tanh};
+use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Sin, Tanh};
 use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Pow, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AvgPool2d, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape};
@@ -60,6 +60,9 @@ impl Var {
     }
     pub fn tanh(&self) -> Var {
         Var::apply(Rc::new(Tanh), &[self])
+    }
+    pub fn sin(&self) -> Var {
+        Var::apply(Rc::new(Sin), &[self])
     }
     pub fn sum(&self) -> Var {
         Var::apply(Rc::new(Sum), &[self])

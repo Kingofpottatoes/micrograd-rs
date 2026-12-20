@@ -3,8 +3,8 @@ use mg_tensor::manual_seed;
 
 fn main() {
     manual_seed(0);
-    let inputs = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
-    let truths: [f32; 4] = [0.0, 1.0, 1.0, 0.0];
+    let inputs = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]; //inputs data
+    let truths: [f32; 4] = [0.0, 1.0, 1.0, 0.0]; //expected output
     let mut pop = NeatPopulation::new(150, 2, 1, 10);
     let mut best_genome = NeatGenome::new(0, 0);
     let mut best_fitness = f32::NEG_INFINITY;
