@@ -73,9 +73,10 @@ impl NeatPopulation {
             let mut members = specie.members().to_vec();
             members.sort_by(|&a, &b| fitness[b].partial_cmp(&fitness[a]).unwrap());
             children.push(self.genomes[members[0]].clone());
-            let parents_i = (members.len() as f32 * self.config.survival_ratio)
+            let parents_i = ((members.len() as f32 * self.config.survival_ratio)
                 .ceil()
-                .max(1.0) as usize;
+                .max(1.0) as usize)
+                .min(members.len());
             for _ in 0..count - 1 {
                 let (p1, p2, do_crossover, add_node, add_connection) = with_rng(|rng| {
                     (
