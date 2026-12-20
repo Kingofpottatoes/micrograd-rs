@@ -93,12 +93,24 @@ pub fn fine_tune(
 ) -> NeatGenome {
     let trained = genome.to_trainable();
     let mut adam = Adam::new(trained.parameters(), lr);
+    let mut best_loss = f32::INFINITY;
+    let mut best_genome = trained.write_back();
     for _ in 0..steps {
         let output = trained.forward(inputs);
         let loss = loss_fn(&output);
         adam.zero_grad();
         loss.backward();
+        let loss_value = loss.data().get([0, 0]);
+        if loss_value < best_loss {
+            best_loss = loss_value;
+            best_genome = trained.write_back();
+        }
         adam.step();
     }
-    trained.write_back()
+    let output = trained.forward(inputs);
+    let loss = loss_fn(&output);
+    if loss.data().get([0, 0]) < best_loss {
+        best_genome = trained.write_back();
+    }
+    best_genome
 }
