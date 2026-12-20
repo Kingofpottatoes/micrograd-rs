@@ -282,3 +282,17 @@ fn both_forward_give_the_same_result() {
         g2.forward(&inputs2)[0].data().get([0, 0])
     );
 }
+#[test]
+fn save_then_load_doenst_change_anything() {
+    let mut g1 = NeatGenome::new(2, 1);
+    for _ in 0..20 {
+        g1.add_node_mutation();
+        g1.add_connection_mutation();
+        g1.mutate_activation(1.0)
+    }
+    let dir = std::env::temp_dir();
+    g1.save(dir.join("genome_test.json").to_str().unwrap())
+        .unwrap();
+    let g2 = NeatGenome::load(dir.join("genome_test.json").to_str().unwrap()).unwrap();
+    assert_eq!(g1, g2);
+}

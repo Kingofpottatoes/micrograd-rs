@@ -1,19 +1,20 @@
+use serde::{Deserialize, Serialize};
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet, VecDeque},
 };
 
+use crate::neat::trainable::TrainableNeat;
 use mg_autograd::Var;
 use mg_tensor::{Tensor, randn, with_rng};
 use rand::{RngExt, seq::SliceRandom};
-
-use crate::neat::trainable::TrainableNeat;
+use std::fs::read_to_string;
 
 thread_local! {
     static GLOBAL_COUNTER: Cell<usize> =  const { Cell::new(0) };
     static GLOBAL_GIVEN_NUMBERS:RefCell<HashMap<(usize,usize),usize>>=RefCell::new(HashMap::new());
 }
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Copy, Serialize, Deserialize)]
 pub enum NodeKind {
     Input,
     Output,
@@ -21,13 +22,13 @@ pub enum NodeKind {
     Bias,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NodeGene {
     pub(crate) id: usize,
     pub(crate) kind: NodeKind,
     pub(crate) activation: Activation,
 }
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConnGene {
     pub(crate) from: usize,
     pub(crate) to: usize,
@@ -46,13 +47,13 @@ impl ConnGene {
         self.weight
     }
 }
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NeatGenome {
     pub(crate) nodes: Vec<NodeGene>,
     pub(crate) connections: Vec<ConnGene>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Copy, Serialize, Deserialize)]
 pub enum Activation {
     Identity,
     Tanh,
@@ -79,7 +80,6 @@ impl Activation {
         }
     }
 }
-
 impl NeatGenome {
     pub fn new(n_inputs: usize, n_outputs: usize) -> NeatGenome {
         let mut nodes = Vec::new();
@@ -406,6 +406,16 @@ impl NeatGenome {
         }
         NeatGenome { nodes, connections }
     }
+    pub fn save(&self, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        let json = serde_json::to_string_pretty(self)?;
+        std::fs::write(path, json)?;
+        Ok(())
+    }
+    pub fn load(path: &str) -> Result<NeatGenome, Box<dyn std::error::Error>> {
+        let text = read_to_string(path)?;
+        let genome = serde_json::from_str(&text)?;
+        Ok(genome)
+    }
 }
 pub fn innovation_number(from: usize, to: usize) -> usize {
     GLOBAL_GIVEN_NUMBERS.with(|table| {
@@ -420,7 +430,6 @@ pub fn innovation_number(from: usize, to: usize) -> usize {
         })
     })
 }
-
 pub fn reset_innovations() {
     GLOBAL_GIVEN_NUMBERS.with(|table| {
         let mut table = table.borrow_mut();
