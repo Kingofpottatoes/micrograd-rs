@@ -413,7 +413,10 @@ impl NeatGenome {
     }
     pub fn load(path: &str) -> Result<NeatGenome, Box<dyn std::error::Error>> {
         let text = read_to_string(path)?;
-        let genome = serde_json::from_str(&text)?;
+        let genome: NeatGenome = serde_json::from_str(&text)?;
+        if let Some(max_innovation) = genome.connections().iter().map(|a| a.innovation()).max() {
+            ensure_innovation_is_above(max_innovation);
+        }
         Ok(genome)
     }
 }
@@ -429,6 +432,11 @@ pub fn innovation_number(from: usize, to: usize) -> usize {
             })
         })
     })
+}
+pub fn ensure_innovation_is_above(n: usize) {
+    if GLOBAL_COUNTER.get() < n + 1 {
+        GLOBAL_COUNTER.set(n + 1);
+    }
 }
 pub fn reset_innovations() {
     GLOBAL_GIVEN_NUMBERS.with(|table| {
