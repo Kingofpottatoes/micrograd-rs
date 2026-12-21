@@ -46,12 +46,17 @@ impl NeatPopulation {
     pub fn species_count(&self) -> usize {
         self.species.len()
     }
+    ///fitness value must be positive or null, Nan value are treated as 0
     pub fn next_generation(&mut self, fitness: &[f32]) {
         assert_eq!(
             fitness.len(),
             self.genomes.len(),
             "next generation: fitness len dosnt match genomes len"
         );
+        let fitness: Vec<f32> = fitness
+            .iter()
+            .map(|&f| if f.is_nan() { 0.0 } else { f })
+            .collect();
         reset_innovations();
         speciate(
             &self.genomes,
@@ -61,7 +66,7 @@ impl NeatPopulation {
             self.config.c2,
             self.config.c3,
         );
-        let counts = offspring_counts(&self.species, fitness);
+        let counts = offspring_counts(&self.species, &fitness);
         let mut children = Vec::with_capacity(counts.iter().sum::<usize>());
         if self.species.len() < self.config.target_species {
             self.threshold -= self.config.threshold_step;

@@ -66,6 +66,6 @@ impl NeatConfig {
         assert!(self.weight_sigma >= 0.0, "weight sigma should be >=0");
         assert!(self.threshold_step > 0.0, "threshold step should be >0");
         assert!(self.threshold_min >= 0.0, "threshold min should be >=0");
-        assert!(self.target_species >= 1, "target species should be >=0");
+        assert!(self.target_species >= 1, "target species should be >=1");
     }
 }

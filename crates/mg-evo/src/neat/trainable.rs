@@ -1,4 +1,4 @@
-use mg_autograd::Var;
+use mg_autograd::{Var, no_grad};
 use mg_nn::optimizer::{Adam, Optimizer};
 use mg_tensor::Tensor;
 use std::collections::HashMap;
@@ -107,9 +107,12 @@ pub fn fine_tune(
         }
         adam.step();
     }
-    let output = trained.forward(inputs);
-    let loss = loss_fn(&output);
-    if loss.data().get([0, 0]) < best_loss {
+    let final_loss = no_grad(|| {
+        let output = trained.forward(inputs);
+        loss_fn(&output)
+    });
+    let loss_value = final_loss.data().get([0, 0]);
+    if loss_value < best_loss {
         best_genome = trained.write_back();
     }
     best_genome

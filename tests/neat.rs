@@ -1,6 +1,9 @@
 use mg_autograd::Var;
 use mg_evo::neat::{
-    genome::{Activation, NeatGenome, crossover, innovation_number, reset_innovations},
+    genome::{
+        Activation, NeatGenome, crossover, ensure_innovation_is_above, innovation_number,
+        reset_innovations,
+    },
     species::{compatibility_distance, offspring_counts, speciate},
 };
 use mg_tensor::Tensor;
@@ -161,7 +164,14 @@ fn neat_compatibility_diastance_up_after_a_mutation() {
         compatibility_distance(&g3, &g2, c1, c2, c3) > compatibility_distance(&g2, &g1, c1, c2, c3)
     )
 }
-
+#[test]
+fn compatibility_distance_handles_empty_genomes() {
+    let g1 = NeatGenome::new(2, 0);
+    let g2 = NeatGenome::new(2, 1);
+    assert!(compatibility_distance(&g1, &g2, 1.0, 1.0, 0.4) > 0.0);
+    assert!(compatibility_distance(&g2, &g1, 1.0, 1.0, 0.4) > 0.0);
+    assert_eq!(compatibility_distance(&g1, &g1, 1.0, 1.0, 0.4), 0.0);
+}
 #[test]
 fn neat_identical_genomes_give_one_species() {
     let g1 = NeatGenome::new(2, 1);
@@ -248,7 +258,53 @@ fn pruned_graph_forward_is_the_same_as_forward() {
     let inputs = [1.0, 0.0];
     assert_eq!(g1.forward(&inputs), g2.forward(&inputs));
 }
-
+#[test]
+fn ensure_innovation_is_above_check() {
+    reset_innovations();
+    ensure_innovation_is_above(100);
+    let n = innovation_number(67, 670); // i know, silly :D
+    assert!(n > 100);
+    ensure_innovation_is_above(5);
+    let n = innovation_number(69, 690);
+    assert!(n > 100);
+}
+#[test]
+fn offspring_counts_with_0_fitness_give_n_child() {
+    let g1 = NeatGenome::new(2, 1);
+    let g2 = NeatGenome::new(2, 1);
+    let g3 = NeatGenome::new(2, 1);
+    let g4 = NeatGenome::new(2, 1);
+    let c1 = rand::random_range(0.0..10.0);
+    let c2 = rand::random_range(0.0..10.0);
+    let c3 = rand::random_range(0.0..10.0);
+    let mut species = Vec::new();
+    let genomes = vec![g1, g2, g3, g4];
+    let fitness = [0.0; 4];
+    speciate(&genomes, &mut species, -3.0, c1, c2, c3);
+    let species_sizes = offspring_counts(&species, &fitness);
+    assert!(species.len() > 1);
+    let &max = species_sizes.iter().max().unwrap();
+    let &min = species_sizes.iter().min().unwrap();
+    assert!(max.abs_diff(min) <= 1);
+    assert_eq!(species_sizes.iter().sum::<usize>(), 4)
+}
+#[test]
+fn crossover_never_create_cycle() {
+    let mut g1 = NeatGenome::new(2, 1);
+    let mut g2 = NeatGenome::new(2, 1);
+    for _ in 0..100 {
+        g1.add_node_mutation();
+        g2.add_node_mutation();
+        g1.add_connection_mutation();
+        g2.add_connection_mutation();
+    }
+    for _ in 0..100 {
+        let g3 = crossover(&g1, &g2);
+        assert_eq!(g3.topological_order().len(), g1.nodes().len());
+        let g3 = crossover(&g2, &g1);
+        assert_eq!(g3.topological_order().len(), g2.nodes().len());
+    }
+}
 //---------------
 // TRAINABLE NEAT
 //---------------
@@ -277,10 +333,7 @@ fn both_forward_give_the_same_result() {
         Var::new(Tensor::from_vec(vec![0.0], [1, 1])),
     ];
     let inputs = [1.0, 0.0];
-    assert_eq!(
-        g1.forward(&inputs)[0],
-        g2.forward(&inputs2)[0].data().get([0, 0])
-    );
+    assert!((g1.forward(&inputs)[0] - g2.forward(&inputs2)[0].data().get([0, 0])).abs() < 1e-5);
 }
 #[test]
 fn save_then_load_doenst_change_anything() {

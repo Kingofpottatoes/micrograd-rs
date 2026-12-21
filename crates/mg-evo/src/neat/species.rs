@@ -13,18 +13,11 @@ pub fn compatibility_distance(a: &NeatGenome, b: &NeatGenome, c1: f32, c2: f32, 
     for conn in b.connections().iter() {
         innovation_table_b.insert(conn.innovation(), conn);
     }
-    let a_max_innovation = a
-        .connections()
-        .iter()
-        .map(|a| a.innovation())
-        .max()
-        .unwrap();
-    let b_max_innovation = b
-        .connections()
-        .iter()
-        .map(|a| a.innovation())
-        .max()
-        .unwrap();
+    if a.connections.is_empty() && b.connections.is_empty() {
+        return 0.0;
+    }
+    let a_max_innovation = a.connections().iter().map(|a| a.innovation()).max();
+    let b_max_innovation = b.connections().iter().map(|a| a.innovation()).max();
     let mut excess = 0;
     let mut disjoint = 0;
     let mut matching = 0;
@@ -33,7 +26,7 @@ pub fn compatibility_distance(a: &NeatGenome, b: &NeatGenome, c1: f32, c2: f32, 
         if let Some(&cb) = innovation_table_b.get(&conn.innovation()) {
             matching += 1;
             weight_diff_sum += (conn.weight() - cb.weight()).abs();
-        } else if conn.innovation() > b_max_innovation {
+        } else if b_max_innovation.is_none_or(|b_max| conn.innovation > b_max) {
             excess += 1;
         } else {
             disjoint += 1;
@@ -41,7 +34,7 @@ pub fn compatibility_distance(a: &NeatGenome, b: &NeatGenome, c1: f32, c2: f32, 
     }
     for conn in b.connections() {
         if !innovation_table_a.contains_key(&conn.innovation()) {
-            if conn.innovation() > a_max_innovation {
+            if a_max_innovation.is_none_or(|a_max| conn.innovation > a_max) {
                 excess += 1;
             } else {
                 disjoint += 1;
