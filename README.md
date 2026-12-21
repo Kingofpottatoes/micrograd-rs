@@ -2,8 +2,6 @@
  
 ![CI](https://github.com/Kingofpottatoes/micrograd-rs/actions/workflows/ci.yaml/badge.svg)
  
-![Decision boundary on 3 classes](showcase/boundary_decision_three_class.png)
- 
 My own small AI library, written from scratch in Rust.
  
 I wanted to build some projects involving AI, and I learned many things about the subject, which made me want to learn more and experiment, so I created this to play around.
@@ -21,7 +19,11 @@ I wanted to build some projects involving AI, and I learned many things about th
 - **Metrics**: confusion matrix, precision, recall, threshold prediction
 - **Plots**: loss curve, decision boundary, weights, heatmap (with overlay) and computation graph plot.
 - **Tests**: a lot of tests, which I *maybe* regret writing so many of
-- **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different architectures.
+- **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different 
+architectures.
+- **Neuroevolution**: `neat`, `ga`, OpenAI-ES, gradient fine tuning, JSON save and load, parallel evaluation 
+
+
 ## Cool stats
  
 - 97% accuracy on MNIST with an MLP 784 → 128 → 10, 3 epochs, from scratch
@@ -38,6 +40,14 @@ I wanted to build some projects involving AI, and I learned many things about th
 </p>
  <p align="center">
     <img src="showcase/graph.svg" width="100%">
+</p>
+
+- NEAT xor : NEAT discovered that a sin neuron with well-chosen weights recreates XOR almost perfectly
+
+(loss: 0.0000000036475662)
+
+ <p align="center">
+    <img src="showcase/graph_neat.svg" width="100%">
 </p>
 
 ## How to use it
@@ -109,6 +119,11 @@ cargo run --release --example cracks_eval --features viz
 cargo run --release --example cracks_scan --features viz
 cargo run --release --example graph --features viz
 dot -Tsvg plot_results/graph.dot -o plot_results/graph.svg #you need Graphviz
+cargo run --release --example evo_xor
+cargo run --release --example evo_xor_es
+cargo run --release --example neat_xor
+cargo run --release --example neat_xor_lamark
+dot -Tsvg plot_results/graph_neat.dot -o plot_results/graph_neat.svg #you need Graphviz
 ```
  
 The MNIST examples need the data in `data/mnist`.
@@ -135,6 +150,7 @@ Download the data set from : https://data.mendeley.com/datasets/5y9wdsg2zt/2
 | `tensor` | `mg-tensor` | N-dimensional `f32` tensors |
 | `autograd`, `ops` | `mg-autograd` | `Var`, the `Op` trait, gradients |
 | `nn`, `loss`, `optimizer`, `data`, `io`, `metrics`, `vision` | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
+| `evo`| `mg-evo` | NEAT (with gradient fine-tuning), GA, OpenAI-ES |
 | `visualizer` | `mg-viz` | plots (feature `viz`) computation graph |
  
 ## Tests

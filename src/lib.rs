@@ -10,6 +10,7 @@
 //! | [`tensor`] | `mg-tensor` | N-dimensional `f32` tensors |
 //! | [`autograd`], [`ops`] | `mg-autograd` | `Var`, the `Op` trait, gradients |
 //! | [`nn`], [`loss`], [`optimizer`], [`data`], [`io`] | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
+//! | `evo`| `mg-evo` | NEAT (with gradient fine-tuning), GA, OpenAI-ES |
 //! | `visualizer` | `mg-viz` | plots (feature `viz`) |
 //!
 //! Most programs only need the [`prelude`]:
