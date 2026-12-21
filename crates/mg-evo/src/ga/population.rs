@@ -1,4 +1,4 @@
-use crate::genome::Genome;
+use crate::ga::genome::Genome;
 use mg_tensor::with_rng;
 use rand::RngExt;
 

@@ -1,4 +1,4 @@
-use mg_evo::population::Population;
+use mg_evo::ga::population::Population;
 use mg_tensor::manual_seed;
 
 fn main() {

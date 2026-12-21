@@ -1,6 +1,6 @@
 use mg_tensor::{randn, with_rng};
 
-use crate::genome::Genome;
+use crate::ga::genome::Genome;
 
 pub struct OpenAiEs {
     layers: Vec<usize>,

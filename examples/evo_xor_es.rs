@@ -1,4 +1,4 @@
-use mg_evo::{es::OpenAiEs, genome::Genome};
+use mg_evo::{es::OpenAiEs, ga::genome::Genome};
 use mg_tensor::manual_seed;
 
 fn main() {

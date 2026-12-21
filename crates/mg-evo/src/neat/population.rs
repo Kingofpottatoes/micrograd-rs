@@ -118,6 +118,7 @@ impl NeatPopulation {
         }
         self.genomes = children;
     }
+    ///you should NEVER mutate genome in the closure, because innovation numbers and RNG are per thread so this would create duplicate innovation numbers and break reproducibility
     pub fn evaluate<T: Send>(&self, fitness_fn: impl Fn(&NeatGenome) -> T + Sync) -> Vec<T> {
         self.genomes.par_iter().map(&fitness_fn).collect()
     }
