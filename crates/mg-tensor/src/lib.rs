@@ -229,33 +229,33 @@ impl Tensor {
             }
             return Tensor::from_vec(data, output_shape);
         }
-        if self.ndim() == 2
-            && other.ndim() == 2
-            && other.shape[0] == 1
-            && self.shape[1] == other.shape[1]
-            && self.shape[1] > 0
-        {
-            for line in this.data.chunks(self.shape[1]) {
-                for value in line.iter().zip(that.data.iter()).map(|(&x, &y)| f(x, y)) {
-                    data.push(value);
-                }
-            }
+        if n == 0 {
             return Tensor::from_vec(data, output_shape);
         }
         let strides_a = Tensor::broadcast_strides(&self.shape, &output_shape);
         let strides_b = Tensor::broadcast_strides(&other.shape, &output_shape);
+        let last = output_shape.len() - 1;
+        let row_len = output_shape[last];
+        let n_rows = n / row_len;
+        let step_a = strides_a[last];
+        let step_b = strides_b[last];
         let normal_strides: Vec<usize> = (0..output_shape.len())
             .map(|d| output_shape[d + 1..].iter().product())
             .collect();
-        for k in 0..n {
+        for row in 0..n_rows {
+            let k = row * row_len;
             let mut ia = 0;
             let mut ib = 0;
-            for d in 0..output_shape.len() {
+            for d in 0..last {
                 let coord = (k / normal_strides[d]) % output_shape[d];
                 ia += coord * strides_a[d];
                 ib += coord * strides_b[d];
             }
-            data.push(f(this.data[ia], that.data[ib]));
+            for _ in 0..row_len {
+                data.push(f(this.data[ia], that.data[ib]));
+                ia += step_a;
+                ib += step_b;
+            }
         }
         Tensor::from_vec(data, output_shape)
     }

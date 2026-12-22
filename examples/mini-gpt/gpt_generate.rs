@@ -22,10 +22,10 @@ fn main() {
     let dropout = 0.2;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
     model
-        .load("models/minigpt.safetensors")
+        .load("models/midgpt.safetensors")
         .expect("unable to load the model");
     model.eval();
     let context = &txt_eval_tokens[..block_size];
-    let generated_txt = generate(&model, &context, 300);
+    let generated_txt = generate(&model, context, 300);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }
