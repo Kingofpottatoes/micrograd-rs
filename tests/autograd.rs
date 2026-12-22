@@ -800,3 +800,20 @@ fn one_cycle() {
         o
     );
 }
+
+#[test]
+fn concat_forward() {
+    let a = Var::new(Tensor::from_vec(vec![1.0, 2.0, 3.0, 4.0], [2, 2]));
+    let b = Var::new(Tensor::from_vec(vec![5.0, 6.0], [2, 1]));
+    let out = Var::concat(&[&a, &b]);
+    assert_eq!(out.data().shape(), [2, 3]);
+    assert_eq!(out.data().data(), [1.0, 2.0, 5.0, 3.0, 4.0, 6.0])
+}
+#[test]
+fn concat_grad() {
+    let t = Tensor::rand([2, 2]);
+    let c = Var::new(Tensor::rand([2, 1]));
+    let w = Var::new(Tensor::rand([2, 3]));
+    let error = check_grad(|v| Var::concat(&[v, &c]).mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2, "max error: {}", error);
+}

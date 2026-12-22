@@ -155,3 +155,51 @@ impl Op for Pad2d {
         vec![Tensor::from_vec(grad, inputs[0].shape())]
     }
 }
+
+pub struct Concat;
+
+impl Op for Concat {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert!(!inputs.is_empty());
+        let contiguous_inputs = inputs
+            .iter()
+            .map(|&t| t.contiguous())
+            .collect::<Vec<Tensor>>();
+        let widths = inputs
+            .iter()
+            .map(|&t| *t.shape().last().unwrap())
+            .collect::<Vec<usize>>();
+        let n_rows = contiguous_inputs[0].data().len() / widths[0];
+        let mut output = Vec::new();
+        for r in 0..n_rows {
+            for (t, &w) in contiguous_inputs.iter().zip(widths.iter()) {
+                output.extend_from_slice(&t.data()[r * w..(r + 1) * w]);
+            }
+        }
+        let mut shape = inputs[0].shape().to_vec();
+        *shape.last_mut().unwrap() = widths.iter().sum();
+        Tensor::from_vec(output, shape)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        let grad_out = grad_out.contiguous();
+        let widths = inputs
+            .iter()
+            .map(|&t| *t.shape().last().unwrap())
+            .collect::<Vec<usize>>();
+        let widths_sum = widths.iter().sum::<usize>();
+        let n_rows = grad_out.data().len() / widths_sum;
+        let mut offset = 0;
+        let mut grad = Vec::new();
+        for (&input, &w) in inputs.iter().zip(widths.iter()) {
+            let mut input_grad = Vec::new();
+            for r in 0..n_rows {
+                input_grad.extend_from_slice(
+                    &grad_out.data()[(r * widths_sum + offset)..(r * widths_sum + offset + w)],
+                );
+            }
+            grad.push(Tensor::from_vec(input_grad, input.shape()));
+            offset += w;
+        }
+        grad
+    }
+}

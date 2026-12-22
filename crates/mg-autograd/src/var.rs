@@ -2,7 +2,7 @@ use crate::ops::Op;
 use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Sin, Softmax, Tanh};
 use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Pow, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{AvgPool2d, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape};
+use crate::ops::mat::{AvgPool2d, Concat, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -133,6 +133,9 @@ impl Var {
             if u > p { 1.0 / (1.0 - p) } else { 0.0 }
         });
         Var::apply(Rc::new(Dropout { mask }), &[self])
+    }
+    pub fn concat(vars: &[&Var]) -> Var {
+        Var::apply(Rc::new(Concat), vars)
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {
