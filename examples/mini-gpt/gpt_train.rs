@@ -1,6 +1,6 @@
 use mg_autograd::{Var, no_grad};
 use mg_nn::{
-    Linear, Module,
+    Linear, Module, Relu, Sequential,
     attention::MultiHead,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
@@ -13,6 +13,7 @@ struct Gpt {
     tok_emb: Var,
     pos_emb: Var,
     head: MultiHead,
+    ffwd: Sequential,
     lm_head: Linear,
     vocab_size: usize,
     block_size: usize,
@@ -24,10 +25,16 @@ impl Gpt {
         let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
         let head = MultiHead::new(n_embd, n_head);
         let lm_head = Linear::new(n_embd, vocab_size);
+        let ffwd = Sequential::new(vec![
+            Box::new(Linear::new(n_embd, 4 * n_embd)),
+            Box::new(Relu),
+            Box::new(Linear::new(4 * n_embd, n_embd)),
+        ]);
         Gpt {
             tok_emb,
             pos_emb,
             head,
+            ffwd,
             lm_head,
             vocab_size,
             block_size,
@@ -41,13 +48,15 @@ impl Gpt {
         let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
         let h = tok_3d.add(&self.pos_emb);
         let att = self.head.forward(&h);
-        let logits = self.lm_head.forward(&att);
+        let ff = self.ffwd.forward(&att);
+        let logits = self.lm_head.forward(&ff);
         logits.reshape(&[batch_size * self.block_size, self.vocab_size])
     }
     pub fn parameters(&self) -> Vec<Var> {
         let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
         params.extend(self.head.parameters());
         params.extend(self.lm_head.parameters());
+        params.extend(self.ffwd.parameters());
         params
     }
 }
