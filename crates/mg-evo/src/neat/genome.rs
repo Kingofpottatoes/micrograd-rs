@@ -13,6 +13,8 @@ use std::fs::read_to_string;
 thread_local! {
     static GLOBAL_COUNTER: Cell<usize> =  const { Cell::new(0) };
     static GLOBAL_GIVEN_NUMBERS:RefCell<HashMap<(usize,usize),usize>>=RefCell::new(HashMap::new());
+    static GLOBAL_ID_NODES:Cell<usize> =  const { Cell::new(0) };
+    static GLOBAL_INNOVATION_NUMBERS_TO_NODE_ID:RefCell<HashMap<usize,usize>>=RefCell::new(HashMap::new());
 }
 #[derive(Debug, Clone, PartialEq, Copy, Serialize, Deserialize)]
 pub enum NodeKind {
@@ -27,6 +29,11 @@ pub struct NodeGene {
     pub(crate) id: usize,
     pub(crate) kind: NodeKind,
     pub(crate) activation: Activation,
+}
+impl NodeGene {
+    pub fn id(&self) -> usize {
+        self.id
+    }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ConnGene {
@@ -220,8 +227,14 @@ impl NeatGenome {
         let from = self.connections[i].from;
         let to = self.connections[i].to;
         let weight = self.connections[i].weight;
+        let id = node_id_for_split(
+            self.connections[i].innovation,
+            self.nodes.iter().map(|a| a.id).max().unwrap() + 1,
+        );
+        if self.nodes.iter().any(|node| node.id == id) {
+            return;
+        }
         self.connections[i].enabled = false;
-        let id = self.nodes.iter().map(|a| a.id).max().unwrap() + 1;
         self.nodes.push(NodeGene {
             id,
             kind: NodeKind::Hidden,
@@ -497,4 +510,16 @@ pub fn crossover(fitter: &NeatGenome, other: &NeatGenome) -> NeatGenome {
         }
     }
     child
+}
+
+pub fn node_id_for_split(split_innovation: usize, min_id: usize) -> usize {
+    GLOBAL_INNOVATION_NUMBERS_TO_NODE_ID.with(|map| {
+        *map.borrow_mut().entry(split_innovation).or_insert_with(|| {
+            GLOBAL_ID_NODES.with(|c| {
+                let id = c.get().max(min_id);
+                c.set(id + 1);
+                id
+            })
+        })
+    })
 }

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use mg_autograd::Var;
 use mg_evo::neat::{
     genome::{
@@ -348,4 +350,45 @@ fn save_then_load_doenst_change_anything() {
         .unwrap();
     let g2 = NeatGenome::load(dir.join("genome_test.json").to_str().unwrap()).unwrap();
     assert_eq!(g1, g2);
+}
+#[test]
+fn same_cut_when_add_node_give_the_same_id() {
+    let mut g1 = NeatGenome::new(0, 1);
+    let mut g2 = g1.clone();
+    g1.add_node_mutation();
+    g2.add_node_mutation();
+    assert_eq!(g1, g2)
+}
+#[test]
+fn nodes_never_have_the_same_id_if_they_are_different() {
+    let mut g1 = NeatGenome::new(0, 1);
+    let mut g2 = g1.clone();
+    for _ in 0..20 {
+        g1.add_node_mutation();
+        g1.add_connection_mutation();
+        g2.add_node_mutation();
+        g2.add_connection_mutation();
+    }
+    for _ in 0..20 {
+        let mut g3 = crossover(&g1, &g2);
+        let mut g4 = crossover(&g2, &g1);
+        for _ in 0..20 {
+            g3.add_node_mutation();
+            g3.add_connection_mutation();
+            g4.add_node_mutation();
+            g4.add_connection_mutation();
+            let nodeid3 = g3
+                .nodes()
+                .iter()
+                .map(|n| n.id())
+                .collect::<HashSet<usize>>();
+            let nodeid4 = g4
+                .nodes()
+                .iter()
+                .map(|n| n.id())
+                .collect::<HashSet<usize>>();
+            assert_eq!(nodeid3.len(), g3.nodes().len());
+            assert_eq!(nodeid4.len(), g4.nodes().len());
+        }
+    }
 }
