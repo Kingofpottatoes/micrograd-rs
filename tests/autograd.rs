@@ -39,7 +39,22 @@ fn sin_grad() {
         cols
     );
 }
-
+#[test]
+fn softmax_grad() {
+    let t = Tensor::rand(vec![2, 3, 4]);
+    let w = Var::new(Tensor::rand(vec![2, 3, 4]));
+    let error = check_grad(|v| v.softmax_rows().mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2, "max error: {} (shape={:?})", error, t.shape());
+}
+#[test]
+fn softmax_rows_sum_is_one() {
+    let t = Tensor::rand(vec![2, 3, 4]);
+    let axis = t.shape().len() - 1;
+    let sums = Var::new(t).softmax_rows().data().sum_axis(axis);
+    for sum in sums.data().iter() {
+        assert!((sum - 1.0).abs() < 1e-5)
+    }
+}
 #[test]
 fn tanh_n_d_grad() {
     let t = Tensor::rand(vec![2, 3, 4]);

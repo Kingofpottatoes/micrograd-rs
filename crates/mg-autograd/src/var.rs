@@ -1,5 +1,5 @@
 use crate::ops::Op;
-use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Sin, Tanh};
+use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Sin, Softmax, Tanh};
 use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Pow, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
 use crate::ops::mat::{AvgPool2d, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape};
@@ -91,6 +91,9 @@ impl Var {
     }
     pub fn log(&self) -> Var {
         Var::apply(Rc::new(Log), &[self])
+    }
+    pub fn softmax_rows(&self) -> Var {
+        Var::apply(Rc::new(Softmax), &[self])
     }
     pub fn pow(&self, e: f32) -> Var {
         Var::apply(Rc::new(Pow { exponent: e }), &[self])
