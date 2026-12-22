@@ -4,6 +4,7 @@ use mg_nn::{
     attention::Head,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
+    metrics::evaluate_loss,
     optimizer::{Adam, Optimizer},
 };
 use mg_tensor::{Tensor, with_rng};
@@ -78,7 +79,19 @@ fn main() {
         loss.backward();
         adam.step();
         if i % 100 == 0 {
-            println!("loss: {}", loss.data().get([0, 0]));
+            let train_loss = evaluate_loss(20, || {
+                let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
+                let y_one_hot = Var::new(one_hot(&y, vocab_size));
+                let logits = model.forward(&x);
+                cross_entropy_loss(&logits, &y_one_hot)
+            });
+            let eval_loss = evaluate_loss(20, || {
+                let (x, y) = get_batch(txt_eval_tokens, block_size, batch_size);
+                let y_one_hot = Var::new(one_hot(&y, vocab_size));
+                let logits = model.forward(&x);
+                cross_entropy_loss(&logits, &y_one_hot)
+            });
+            println!("train loss: {train_loss:.4} eval loss {eval_loss:.4}",);
         }
     }
     let mut context = txt_eval_tokens[..block_size].to_vec();

@@ -1,4 +1,4 @@
-use mg_autograd::{Var,no_grad};
+use mg_autograd::{Var, no_grad};
 use mg_tensor::Tensor;
 
 pub fn predict_with_threshold(probs: &Tensor, class: usize, threshold: f32) -> Vec<usize> {
@@ -75,12 +75,15 @@ pub fn precision(matrix: &[Vec<usize>], class: usize) -> f32 {
     matrix[class][class] as f32 / sum as f32
 }
 
-pub fn evaluate_loss(n_batches:usize,mut batch_loss: impl FnMut() -> Var)->f32{
-    assert!(n_batches>=1,"evaluate_loss: n_batches should be positive");
+pub fn evaluate_loss(n_batches: usize, mut batch_loss: impl FnMut() -> Var) -> f32 {
+    assert!(
+        n_batches >= 1,
+        "evaluate_loss: n_batches should be positive"
+    );
     no_grad(|| {
-        let mut sum_loss=0.0;
-        for _ in 0..n_batches{
-            sum_loss+=batch_loss().data().get([0, 0])
+        let mut sum_loss = 0.0;
+        for _ in 0..n_batches {
+            sum_loss += batch_loss().data().get([0, 0])
         }
         sum_loss / n_batches as f32
     })
