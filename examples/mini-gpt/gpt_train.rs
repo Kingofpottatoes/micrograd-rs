@@ -89,7 +89,7 @@ fn main() {
     let n_head = 4;
     let n_layers = 3;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers);
-    let mut adam = Adam::new(model.parameters(), 0.01);
+    let mut adam = Adam::new(model.parameters(), 0.003);
     let start = std::time::Instant::now();
     for i in 0..5000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
