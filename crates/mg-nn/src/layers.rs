@@ -62,6 +62,14 @@ pub trait Module {
     fn eval(&self) {}
 }
 
+pub fn prefixed(prefix: &str, module: &dyn Module) -> Vec<(String, Var)> {
+    module
+        .named_parameters()
+        .into_iter()
+        .map(|(name, param)| (format!("{prefix}.{name}"), param))
+        .collect()
+}
+
 pub struct Linear {
     w: Var,
     b: Var,

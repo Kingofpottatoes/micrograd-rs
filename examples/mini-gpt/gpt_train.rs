@@ -94,16 +94,16 @@ fn main() {
         txt_eval_tokens.len()
     );
     let vocab_size = tokenizer.vocab_size();
-    let block_size = 8;
+    let block_size = 32;
     let batch_size = 32;
-    let n_embd = 32;
+    let n_embd = 64;
     let n_head = 4;
-    let n_layers = 3;
-    let dropout = 0.1;
+    let n_layers = 4;
+    let dropout = 0.2;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
     let mut adam = Adam::new(model.parameters(), 0.003);
     let start = std::time::Instant::now();
-    for i in 0..5000 {
+    for i in 0..500 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
         let y_one_hot = Var::new(one_hot(&y, vocab_size));
         let logits = model.forward(&x);

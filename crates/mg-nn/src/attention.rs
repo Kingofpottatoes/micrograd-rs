@@ -1,7 +1,7 @@
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
-use crate::{Dropout, LayerNorm, Linear, Module, Relu, Sequential};
+use crate::{Dropout, LayerNorm, Linear, Module, Relu, Sequential, prefixed};
 
 pub struct Head {
     query: Linear,
@@ -42,6 +42,13 @@ impl Module for Head {
         parameter.extend(self.key.parameters());
         parameter.extend(self.value.parameters());
         parameter
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut parameters = Vec::new();
+        parameters.extend(prefixed("query", &self.query));
+        parameters.extend(prefixed("key", &self.key));
+        parameters.extend(prefixed("value", &self.value));
+        parameters
     }
 }
 
@@ -87,6 +94,13 @@ impl Module for MultiHead {
             params.extend_from_slice(&h.parameters());
         }
         params
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut parameters = Vec::new();
+        for (i, head) in self.heads.iter().enumerate() {
+            parameters.extend(prefixed(&i.to_string(), head));
+        }
+        parameters
     }
 }
 
@@ -140,5 +154,13 @@ impl Module for Block {
     fn eval(&self) {
         self.ffwd.eval();
         self.attn_dropout.eval();
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut parameters = Vec::new();
+        parameters.extend(prefixed("attention", &self.attention));
+        parameters.extend(prefixed("ffwd", &self.ffwd));
+        parameters.extend(prefixed("ln1", &self.ln1));
+        parameters.extend(prefixed("ln2", &self.ln2));
+        parameters
     }
 }
