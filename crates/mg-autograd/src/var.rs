@@ -2,7 +2,9 @@ use crate::ops::Op;
 use crate::ops::activation::{LeakyRelu, Relu, Sigmoid, Sin, Softmax, Tanh};
 use crate::ops::elementwise::{Add, Dropout, Log, MulElem, Pow, Scale, Sub};
 use crate::ops::loss::CrossEntropy;
-use crate::ops::mat::{AvgPool2d, Concat, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape};
+use crate::ops::mat::{
+    AvgPool2d, Concat, Embedding, Im2Col, MatMul, MaxPool2d, Pad2d, Permute, Reshape,
+};
 use crate::ops::reduce::{Mean, Sum, SumAxis};
 use mg_tensor::Tensor;
 use std::cell::Cell;
@@ -136,6 +138,9 @@ impl Var {
     }
     pub fn concat(vars: &[&Var]) -> Var {
         Var::apply(Rc::new(Concat), vars)
+    }
+    pub fn embedding(&self, ids: &[usize]) -> Var {
+        Var::apply(Rc::new(Embedding { ids: ids.to_vec() }), &[self])
     }
     pub fn apply(op: Rc<dyn Op>, inputs: &[&Var]) -> Var {
         let output = {

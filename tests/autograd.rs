@@ -817,3 +817,12 @@ fn concat_grad() {
     let error = check_grad(|v| Var::concat(&[v, &c]).mul_elem(&w).sum(), &t);
     assert!(error < 1e-2, "max error: {}", error);
 }
+
+#[test]
+fn embedding_grad() {
+    let ids = [2, 0, 2];
+    let t = Tensor::rand([3, 2]);
+    let w = Var::new(Tensor::rand([3, 2]));
+    let error = check_grad(|v| v.embedding(&ids).mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2, "max error: {}", error);
+}

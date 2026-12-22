@@ -203,3 +203,25 @@ impl Op for Concat {
         grad
     }
 }
+
+pub struct Embedding {
+    pub ids: Vec<usize>,
+}
+
+impl Op for Embedding {
+    fn forward(&self, inputs: &[&Tensor]) -> Tensor {
+        assert_eq!(inputs.len(), 1);
+        Tensor::select_rows(inputs[0], &self.ids)
+    }
+    fn backward(&self, inputs: &[&Tensor], grad_out: &Tensor, _output: &Tensor) -> Vec<Tensor> {
+        let mut grad = vec![0.0; inputs[0].shape().iter().product()];
+        let grad_out = grad_out.contiguous();
+        let width = inputs[0].shape()[1];
+        for (i, &token) in self.ids.iter().enumerate() {
+            for j in 0..width {
+                grad[token * width + j] += grad_out.data()[i * width + j];
+            }
+        }
+        vec![Tensor::from_vec(grad, inputs[0].shape())]
+    }
+}
