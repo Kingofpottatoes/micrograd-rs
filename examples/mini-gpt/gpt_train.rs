@@ -7,7 +7,7 @@ use mg_nn::{
     metrics::evaluate_loss,
     optimizer::{Adam, Optimizer},
 };
-use mg_tensor::{Tensor, with_rng};
+use mg_tensor::{Tensor, manual_seed, with_rng};
 use rand::RngExt;
 struct Gpt {
     tok_emb: Var,
@@ -48,8 +48,7 @@ impl Gpt {
     }
     pub fn forward(&self, x: &[usize]) -> Var {
         let batch_size = x.len() / self.block_size;
-        let x_one_hot = Var::new(one_hot(x, self.vocab_size));
-        let tok = x_one_hot.matmul(&self.tok_emb);
+        let tok = self.tok_emb.embedding(x);
         let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
         let mut h = tok_3d.add(&self.pos_emb);
         for block in self.blocks.iter() {
@@ -70,6 +69,7 @@ impl Gpt {
     }
 }
 fn main() {
+    manual_seed(0);
     let txt = std::fs::read_to_string("data/shakespeare/input.txt")
         .expect("failed to load shakespear data");
     let tokenizer = CharTokenizer::new(&txt);
@@ -90,6 +90,7 @@ fn main() {
     let n_layers = 3;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers);
     let mut adam = Adam::new(model.parameters(), 0.01);
+    let start = std::time::Instant::now();
     for i in 0..5000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
         let y_one_hot = Var::new(one_hot(&y, vocab_size));
@@ -114,6 +115,7 @@ fn main() {
             println!("train loss: {train_loss:.4} eval loss {eval_loss:.4}",);
         }
     }
+    println!("{:?}", start.elapsed());
     let mut context = txt_eval_tokens[..block_size].to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..300 {
