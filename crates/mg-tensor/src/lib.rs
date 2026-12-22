@@ -382,8 +382,8 @@ impl Tensor {
         let n = outer * inner;
         let mut out = vec![0.0; n];
         for o in 0..outer {
-            for i in 0..inner {
-                for k in 0..size {
+            for k in 0..size {
+                for i in 0..inner {
                     out[o * inner + i] += this.data[(o * size + k) * inner + i]
                 }
             }
