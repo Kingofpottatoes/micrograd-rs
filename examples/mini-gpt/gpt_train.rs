@@ -1,6 +1,6 @@
 use mg_autograd::{Var, no_grad};
 use mg_nn::{
-    Linear, Module,
+    LayerNorm, Linear, Module,
     attention::Block,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
@@ -17,6 +17,7 @@ struct Gpt {
     vocab_size: usize,
     block_size: usize,
     n_embd: usize,
+    ln_f: LayerNorm,
 }
 impl Gpt {
     pub fn new(
@@ -33,14 +34,16 @@ impl Gpt {
         for _ in 0..n_layer {
             blocks.push(Block::new(n_embd, n_head));
         }
+        let ln_f = LayerNorm::new(n_embd);
         Gpt {
             tok_emb,
             pos_emb,
-            lm_head,
             blocks,
+            lm_head,
             vocab_size,
             block_size,
             n_embd,
+            ln_f,
         }
     }
     pub fn forward(&self, x: &[usize]) -> Var {
@@ -52,6 +55,7 @@ impl Gpt {
         for block in self.blocks.iter() {
             h = block.forward(&h);
         }
+        h = self.ln_f.forward(&h);
         let logits = self.lm_head.forward(&h);
         logits.reshape(&[batch_size * self.block_size, self.vocab_size])
     }
@@ -61,6 +65,7 @@ impl Gpt {
         for block in self.blocks.iter() {
             params.extend(block.parameters());
         }
+        params.extend(self.ln_f.parameters());
         params
     }
 }
@@ -85,7 +90,7 @@ fn main() {
     let n_layers = 3;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers);
     let mut adam = Adam::new(model.parameters(), 0.01);
-    for i in 0..2000 {
+    for i in 0..5000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
         let y_one_hot = Var::new(one_hot(&y, vocab_size));
         let logits = model.forward(&x);

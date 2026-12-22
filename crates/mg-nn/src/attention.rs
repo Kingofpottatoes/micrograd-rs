@@ -1,7 +1,7 @@
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
-use crate::{Linear, Module, Relu, Sequential};
+use crate::{LayerNorm, Linear, Module, Relu, Sequential};
 
 pub struct Head {
     query: Linear,
@@ -93,6 +93,8 @@ impl Module for MultiHead {
 pub struct Block {
     attention: MultiHead,
     ffwd: Sequential,
+    ln1: LayerNorm,
+    ln2: LayerNorm,
 }
 
 impl Block {
@@ -103,18 +105,27 @@ impl Block {
             Box::new(Relu),
             Box::new(Linear::new(4 * n_embd, n_embd)),
         ]);
-        Block { attention, ffwd }
+        let ln1 = LayerNorm::new(n_embd);
+        let ln2 = LayerNorm::new(n_embd);
+        Block {
+            attention,
+            ffwd,
+            ln1,
+            ln2,
+        }
     }
 }
 impl Module for Block {
     fn forward(&self, x: &Var) -> Var {
-        let x1 = x.add(&self.attention.forward(x));
-        x1.add(&self.ffwd.forward(&x1))
+        let x1 = x.add(&self.attention.forward(&self.ln1.forward(x)));
+        x1.add(&self.ffwd.forward(&self.ln2.forward(&x1)))
     }
     fn parameters(&self) -> Vec<Var> {
         let mut params = Vec::new();
         params.extend(self.attention.parameters());
         params.extend(self.ffwd.parameters());
+        params.extend(self.ln1.parameters());
+        params.extend(self.ln2.parameters());
         params
     }
 }
