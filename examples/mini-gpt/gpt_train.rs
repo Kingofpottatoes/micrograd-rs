@@ -6,6 +6,7 @@ use mg_nn::{
     loss::cross_entropy_loss,
     metrics::evaluate_loss,
     optimizer::{Adam, Optimizer},
+    prefixed,
 };
 use mg_tensor::{Tensor, manual_seed, with_rng};
 use rand::RngExt;
@@ -47,9 +48,17 @@ impl Gpt {
             ln_f,
         }
     }
-    pub fn forward(&self, x: &[usize]) -> Var {
-        let batch_size = x.len() / self.block_size;
-        let tok = self.tok_emb.embedding(x);
+}
+impl Module for Gpt {
+    fn forward(&self, x: &Var) -> Var {
+        let batch_size = x.data().shape()[0];
+        let ids = x
+            .data()
+            .data()
+            .iter()
+            .map(|&v| v as usize)
+            .collect::<Vec<usize>>();
+        let tok = self.tok_emb.embedding(&ids);
         let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
         let mut h = tok_3d.add(&self.pos_emb);
         for block in self.blocks.iter() {
@@ -59,7 +68,7 @@ impl Gpt {
         let logits = self.lm_head.forward(&h);
         logits.reshape(&[batch_size * self.block_size, self.vocab_size])
     }
-    pub fn parameters(&self) -> Vec<Var> {
+    fn parameters(&self) -> Vec<Var> {
         let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
         params.extend(self.lm_head.parameters());
         for block in self.blocks.iter() {
@@ -68,15 +77,27 @@ impl Gpt {
         params.extend(self.ln_f.parameters());
         params
     }
-    pub fn train(&self) {
+    fn train(&self) {
         for block in self.blocks.iter() {
             block.train();
         }
     }
-    pub fn eval(&self) {
+    fn eval(&self) {
         for block in self.blocks.iter() {
             block.eval();
         }
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut parameters = vec![
+            ("tok_emb".to_string(), self.tok_emb.clone()),
+            ("pos_emb".to_string(), self.pos_emb.clone()),
+        ];
+        for (i, block) in self.blocks.iter().enumerate() {
+            parameters.extend(prefixed(&format!("blocks.{i}"), block));
+        }
+        parameters.extend(prefixed("ln_f", &self.ln_f));
+        parameters.extend(prefixed("lm_head", &self.lm_head));
+        parameters
     }
 }
 fn main() {
@@ -106,7 +127,7 @@ fn main() {
     for i in 0..500 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
         let y_one_hot = Var::new(one_hot(&y, vocab_size));
-        let logits = model.forward(&x);
+        let logits = model.forward(&tokens_to_var(&x, &[batch_size, block_size]));
         let loss = cross_entropy_loss(&logits, &y_one_hot);
         adam.zero_grad();
         loss.backward();
@@ -116,13 +137,13 @@ fn main() {
             let train_loss = evaluate_loss(20, || {
                 let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
                 let y_one_hot = Var::new(one_hot(&y, vocab_size));
-                let logits = model.forward(&x);
+                let logits = model.forward(&tokens_to_var(&x, &[batch_size, block_size]));
                 cross_entropy_loss(&logits, &y_one_hot)
             });
             let eval_loss = evaluate_loss(20, || {
                 let (x, y) = get_batch(txt_eval_tokens, block_size, batch_size);
                 let y_one_hot = Var::new(one_hot(&y, vocab_size));
-                let logits = model.forward(&x);
+                let logits = model.forward(&tokens_to_var(&x, &[batch_size, block_size]));
                 cross_entropy_loss(&logits, &y_one_hot)
             });
             println!("train loss: {train_loss:.4} eval loss {eval_loss:.4}",);
@@ -131,10 +152,13 @@ fn main() {
     }
     model.eval();
     println!("{:?}", start.elapsed());
+    model
+        .save("../../models/minigpt.safetensor")
+        .expect("failed to save the model");
     let mut context = txt_eval_tokens[..block_size].to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..300 {
-        let logits = no_grad(|| model.forward(&context));
+        let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, block_size])));
         let logits = (0..vocab_size)
             .map(|j| logits.data().get([block_size - 1, j]))
             .collect::<Vec<f32>>();
@@ -161,6 +185,10 @@ fn get_batch(tokens: &[usize], block_size: usize, batch_size: usize) -> (Vec<usi
         y.extend_from_slice(&tokens[(start + 1)..(start + block_size + 1)]);
     }
     (x, y)
+}
+fn tokens_to_var(ids: &[usize], shape: &[usize]) -> Var {
+    let data = ids.iter().map(|&v| v as f32).collect::<Vec<f32>>();
+    Var::new(Tensor::from_vec(data, shape))
 }
 fn sample(probs: &[f32]) -> usize {
     let mut cumul = 0.0;
