@@ -26,13 +26,14 @@ impl Gpt {
         n_embd: usize,
         n_head: usize,
         n_layer: usize,
+        dropout: f32,
     ) -> Gpt {
         let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
         let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
         let lm_head = Linear::new(n_embd, vocab_size);
         let mut blocks = Vec::new();
         for _ in 0..n_layer {
-            blocks.push(Block::new(n_embd, n_head));
+            blocks.push(Block::new(n_embd, n_head, dropout));
         }
         let ln_f = LayerNorm::new(n_embd);
         Gpt {
@@ -67,6 +68,16 @@ impl Gpt {
         params.extend(self.ln_f.parameters());
         params
     }
+    pub fn train(&self) {
+        for block in self.blocks.iter() {
+            block.train();
+        }
+    }
+    pub fn eval(&self) {
+        for block in self.blocks.iter() {
+            block.eval();
+        }
+    }
 }
 fn main() {
     manual_seed(0);
@@ -88,7 +99,8 @@ fn main() {
     let n_embd = 32;
     let n_head = 4;
     let n_layers = 3;
-    let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers);
+    let dropout = 0.1;
+    let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
     let mut adam = Adam::new(model.parameters(), 0.003);
     let start = std::time::Instant::now();
     for i in 0..5000 {
@@ -100,6 +112,7 @@ fn main() {
         loss.backward();
         adam.step();
         if i % 100 == 0 {
+            model.eval();
             let train_loss = evaluate_loss(20, || {
                 let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
                 let y_one_hot = Var::new(one_hot(&y, vocab_size));
@@ -113,8 +126,10 @@ fn main() {
                 cross_entropy_loss(&logits, &y_one_hot)
             });
             println!("train loss: {train_loss:.4} eval loss {eval_loss:.4}",);
+            model.train();
         }
     }
+    model.eval();
     println!("{:?}", start.elapsed());
     let mut context = txt_eval_tokens[..block_size].to_vec();
     let mut generated_txt = Vec::new();

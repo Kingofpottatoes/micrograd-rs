@@ -1,7 +1,7 @@
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
-use crate::{LayerNorm, Linear, Module, Relu, Sequential};
+use crate::{Dropout, LayerNorm, Linear, Module, Relu, Sequential};
 
 pub struct Head {
     query: Linear,
@@ -93,23 +93,27 @@ impl Module for MultiHead {
 pub struct Block {
     attention: MultiHead,
     ffwd: Sequential,
+    attn_dropout: Dropout,
     ln1: LayerNorm,
     ln2: LayerNorm,
 }
 
 impl Block {
-    pub fn new(n_embd: usize, n_head: usize) -> Block {
+    pub fn new(n_embd: usize, n_head: usize, dropout: f32) -> Block {
         let attention = MultiHead::new(n_embd, n_head);
         let ffwd = Sequential::new(vec![
             Box::new(Linear::new(n_embd, 4 * n_embd)),
             Box::new(Relu),
             Box::new(Linear::new(4 * n_embd, n_embd)),
+            Box::new(Dropout::new(dropout)),
         ]);
         let ln1 = LayerNorm::new(n_embd);
         let ln2 = LayerNorm::new(n_embd);
+        let attn_dropout = Dropout::new(dropout);
         Block {
             attention,
             ffwd,
+            attn_dropout,
             ln1,
             ln2,
         }
@@ -117,7 +121,8 @@ impl Block {
 }
 impl Module for Block {
     fn forward(&self, x: &Var) -> Var {
-        let x1 = x.add(&self.attention.forward(&self.ln1.forward(x)));
+        let att = self.attention.forward(&self.ln1.forward(x));
+        let x1 = x.add(&self.attn_dropout.forward(&att));
         x1.add(&self.ffwd.forward(&self.ln2.forward(&x1)))
     }
     fn parameters(&self) -> Vec<Var> {
@@ -127,5 +132,13 @@ impl Module for Block {
         params.extend(self.ln1.parameters());
         params.extend(self.ln2.parameters());
         params
+    }
+    fn train(&self) {
+        self.ffwd.train();
+        self.attn_dropout.train();
+    }
+    fn eval(&self) {
+        self.ffwd.eval();
+        self.attn_dropout.eval();
     }
 }

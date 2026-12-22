@@ -40,7 +40,7 @@ fn multi_head_forward_size_check() {
 #[test]
 fn block_froward_size_check() {
     let t = Var::new(Tensor::rand([2, 5, 32]));
-    let head = Block::new(32, 4);
+    let head = Block::new(32, 4, 0.0);
     let result = head.forward(&t);
     assert_eq!(result.data().shape(), [2, 5, 32])
 }
