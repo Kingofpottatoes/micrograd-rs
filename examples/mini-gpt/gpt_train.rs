@@ -153,7 +153,7 @@ fn main() {
     model.eval();
     println!("{:?}", start.elapsed());
     model
-        .save("../../models/minigpt.safetensor")
+        .save("models/minigpt.safetensors")
         .expect("failed to save the model");
     let mut context = txt_eval_tokens[..block_size].to_vec();
     let mut generated_txt = Vec::new();
