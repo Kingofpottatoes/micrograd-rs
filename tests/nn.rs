@@ -1,3 +1,7 @@
+mod common;
+
+use common::check_grad;
+use mg_nn::LayerNorm;
 use mg_nn::data::augment::{flip_horizontal, flip_vertical};
 use micrograd_rs::loss::mse_loss;
 use micrograd_rs::{
@@ -461,4 +465,24 @@ fn flip_vertical_2_times_give_image() {
     let t = Tensor::rand([n, c, h, w]);
     let r = flip_vertical(&flip_vertical(&t, 1.0), 1.0);
     assert_eq!(r, t);
+}
+#[test]
+fn norm_check() {
+    let var = Var::new(Tensor::rand([2, 3, 8]));
+    let layernorm = LayerNorm::new(8);
+    let out = layernorm.forward(&var);
+    for row in out.data().data().chunks(8) {
+        let mean = row.iter().sum::<f32>() / row.len() as f32;
+        let variance = row.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / row.len() as f32;
+        assert!(mean.abs() < 1e-3);
+        assert!((variance - 1.0).abs() < 1e-3);
+    }
+}
+#[test]
+fn norm_grad() {
+    let t = Tensor::rand([2, 3, 8]);
+    let w = Var::new(Tensor::rand([2, 3, 8]));
+    let layernorm = LayerNorm::new(8);
+    let error = check_grad(|v| layernorm.forward(v).mul_elem(&w).sum(), &t);
+    assert!(error < 1e-2);
 }

@@ -405,3 +405,36 @@ impl Module for BatchNorm2d {
         self.training.set(true);
     }
 }
+
+pub struct LayerNorm {
+    gamma: Var,
+    beta: Var,
+}
+
+impl LayerNorm {
+    pub fn new(n_embd: usize) -> LayerNorm {
+        let gamma = Var::new(Tensor::fill([n_embd], 1.0));
+        let beta = Var::new(Tensor::fill([n_embd], 0.0));
+        LayerNorm { gamma, beta }
+    }
+}
+impl Module for LayerNorm {
+    fn forward(&self, x: &Var) -> Var {
+        let last = x.data().shape().len() - 1;
+        let mean = x.mean_axis(last);
+        let centered = x.sub(&mean);
+        let var = centered.mul_elem(&centered).mean_axis(last);
+        let ratio = var.add(&Var::new(Tensor::fill([1], 1e-5))).pow(-0.5);
+        let normalized = centered.mul_elem(&ratio);
+        normalized.mul_elem(&self.gamma).add(&self.beta)
+    }
+    fn parameters(&self) -> Vec<Var> {
+        vec![self.gamma.clone(), self.beta.clone()]
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        vec![
+            ("gamma".to_string(), self.gamma.clone()),
+            ("beta".to_string(), self.beta.clone()),
+        ]
+    }
+}
