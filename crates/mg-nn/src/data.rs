@@ -3,6 +3,7 @@ use rand::seq::SliceRandom;
 pub mod augment;
 pub mod images;
 pub mod mnist;
+pub mod tokenizer;
 
 pub fn one_hot(labels: &[usize], n_classes: usize) -> Tensor {
     let mut t = Tensor::fill(vec![labels.len(), n_classes], 0.0);

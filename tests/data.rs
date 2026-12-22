@@ -1,3 +1,4 @@
+use mg_nn::data::tokenizer::CharTokenizer;
 use micrograd_rs::data::images::load_gray;
 use micrograd_rs::{data::DataLoader, tensor::Tensor};
 
@@ -82,4 +83,20 @@ fn load_gray_resizes_to_requested_size() {
 fn load_gray_missing_file_is_an_error() {
     // no panic: the error is returned to the caller
     assert!(load_gray("this/file/does/not/exist.png", 4).is_err());
+}
+//---------
+//TOKENIZER
+//---------
+#[test]
+fn tokens_number_are_ordered() {
+    let txt = "acab";
+    let tokenizer = CharTokenizer::new(txt);
+    let txt_tokens = tokenizer.encode("cab");
+    assert_eq!(txt_tokens, [2, 0, 1])
+}
+#[test]
+fn encode_then_decode_is_txt() {
+    let txt = "i like potatoes";
+    let tokenizer = CharTokenizer::new(txt);
+    assert_eq!(txt, tokenizer.decode(&tokenizer.encode(txt)))
 }
