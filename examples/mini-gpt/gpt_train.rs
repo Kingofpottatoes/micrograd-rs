@@ -1,12 +1,55 @@
-use mg_autograd::Var;
+use mg_autograd::{Var, no_grad};
 use mg_nn::{
+    Linear, Module,
+    attention::Head,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
     optimizer::{Adam, Optimizer},
 };
 use mg_tensor::{Tensor, with_rng};
 use rand::RngExt;
-
+struct Gpt {
+    tok_emb: Var,
+    pos_emb: Var,
+    head: Head,
+    lm_head: Linear,
+    vocab_size: usize,
+    block_size: usize,
+    n_embd: usize,
+}
+impl Gpt {
+    pub fn new(vocab_size: usize, block_size: usize, n_embd: usize) -> Gpt {
+        let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
+        let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
+        let head = Head::new(n_embd, n_embd);
+        let lm_head = Linear::new(n_embd, vocab_size);
+        Gpt {
+            tok_emb,
+            pos_emb,
+            head,
+            lm_head,
+            vocab_size,
+            block_size,
+            n_embd,
+        }
+    }
+    pub fn forward(&self, x: &[usize]) -> Var {
+        let batch_size = x.len() / self.block_size;
+        let x_one_hot = Var::new(one_hot(x, self.vocab_size));
+        let tok = x_one_hot.matmul(&self.tok_emb);
+        let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
+        let h = tok_3d.add(&self.pos_emb);
+        let att = self.head.forward(&h);
+        let logits = self.lm_head.forward(&att);
+        logits.reshape(&[batch_size * self.block_size, self.vocab_size])
+    }
+    pub fn parameters(&self) -> Vec<Var> {
+        let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
+        params.extend(self.head.parameters());
+        params.extend(self.lm_head.parameters());
+        params
+    }
+}
 fn main() {
     let txt = std::fs::read_to_string("data/shakespeare/input.txt")
         .expect("failed to load shakespear data");
@@ -23,27 +66,27 @@ fn main() {
     let vocab_size = tokenizer.vocab_size();
     let block_size = 8;
     let batch_size = 32;
-    let weights = Var::new(Tensor::fill([vocab_size, vocab_size], 0.0));
-    let mut adam = Adam::new(vec![weights.clone()], 0.1);
+    let n_embd = 32;
+    let model = Gpt::new(vocab_size, block_size, n_embd);
+    let mut adam = Adam::new(model.parameters(), 0.01);
     for i in 0..2000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
-        let x_one_hot = Var::new(one_hot(&x, vocab_size));
         let y_one_hot = Var::new(one_hot(&y, vocab_size));
-        let logits = x_one_hot.matmul(&weights);
+        let logits = model.forward(&x);
         let loss = cross_entropy_loss(&logits, &y_one_hot);
         adam.zero_grad();
         loss.backward();
         adam.step();
         if i % 100 == 0 {
-            println!("loss: {}", loss.data().get([0, 0]))
+            println!("loss: {}", loss.data().get([0, 0]));
         }
     }
-    let mut current = tokenizer.encode("\n")[0];
+    let mut context = txt_eval_tokens[..block_size].to_vec();
     let mut generated_txt = Vec::new();
-    let w = weights.data();
     for _ in 0..300 {
+        let logits = no_grad(|| model.forward(&context));
         let logits = (0..vocab_size)
-            .map(|j| w.get([current, j]))
+            .map(|j| logits.data().get([block_size - 1, j]))
             .collect::<Vec<f32>>();
         let max = logits.iter().copied().fold(f32::MIN, f32::max);
         let exp_logits_sum = logits.iter().map(|logit| (logit - max).exp()).sum::<f32>();
@@ -53,7 +96,8 @@ fn main() {
             .collect::<Vec<f32>>();
         let next = sample(&softmax);
         generated_txt.push(next);
-        current = next
+        context.push(next);
+        context.remove(0);
     }
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }

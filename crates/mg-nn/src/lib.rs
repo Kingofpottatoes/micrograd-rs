@@ -13,6 +13,7 @@
 //! - [Linear], [Sequential], [Relu], [Tanh], [Sigmoid], [Init], all currently implemented layers
 //! - [`optimizer`]: how parameters are updated from their gradients (SGD, Adam)
 //!
+pub mod attention;
 pub mod data;
 pub mod io;
 mod layers;
