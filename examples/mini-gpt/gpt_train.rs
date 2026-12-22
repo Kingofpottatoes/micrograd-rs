@@ -1,7 +1,7 @@
 use mg_autograd::{Var, no_grad};
 use mg_nn::{
     Linear, Module,
-    attention::Head,
+    attention::MultiHead,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
     metrics::evaluate_loss,
@@ -12,17 +12,17 @@ use rand::RngExt;
 struct Gpt {
     tok_emb: Var,
     pos_emb: Var,
-    head: Head,
+    head: MultiHead,
     lm_head: Linear,
     vocab_size: usize,
     block_size: usize,
     n_embd: usize,
 }
 impl Gpt {
-    pub fn new(vocab_size: usize, block_size: usize, n_embd: usize) -> Gpt {
+    pub fn new(vocab_size: usize, block_size: usize, n_embd: usize, n_head: usize) -> Gpt {
         let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
         let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
-        let head = Head::new(n_embd, n_embd);
+        let head = MultiHead::new(n_embd, n_head);
         let lm_head = Linear::new(n_embd, vocab_size);
         Gpt {
             tok_emb,
@@ -68,7 +68,8 @@ fn main() {
     let block_size = 8;
     let batch_size = 32;
     let n_embd = 32;
-    let model = Gpt::new(vocab_size, block_size, n_embd);
+    let n_head = 4;
+    let model = Gpt::new(vocab_size, block_size, n_embd, n_head);
     let mut adam = Adam::new(model.parameters(), 0.01);
     for i in 0..2000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);

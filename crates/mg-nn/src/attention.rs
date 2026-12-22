@@ -1,4 +1,3 @@
-
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
@@ -58,30 +57,33 @@ pub fn causal_mask(size: usize) -> Tensor {
     t
 }
 
-
-pub struct MultiHead{
-    heads:Vec<Head>
+pub struct MultiHead {
+    heads: Vec<Head>,
 }
-impl MultiHead{
-    pub fn new(n_embd: usize, n_head: usize)->MultiHead{
-        assert_eq!(n_embd%n_head,0,"n_embd should be divisible by n_head");
-        let mut heads=Vec::with_capacity(n_head);
-        let head_size=n_embd/n_head;
-        for _ in 0..n_head{
-            heads.push(Head::new(n_embd,head_size));
+impl MultiHead {
+    pub fn new(n_embd: usize, n_head: usize) -> MultiHead {
+        assert_eq!(n_embd % n_head, 0, "n_embd should be divisible by n_head");
+        let mut heads = Vec::with_capacity(n_head);
+        let head_size = n_embd / n_head;
+        for _ in 0..n_head {
+            heads.push(Head::new(n_embd, head_size));
         }
         MultiHead { heads }
     }
 }
-impl Module for MultiHead{
+impl Module for MultiHead {
     fn forward(&self, x: &Var) -> Var {
-        let outputs=self.heads.iter().map(|h| h.forward(x)).collect::<Vec<Var>>();
+        let outputs = self
+            .heads
+            .iter()
+            .map(|h| h.forward(x))
+            .collect::<Vec<Var>>();
         let refs = outputs.iter().collect::<Vec<&Var>>();
         Var::concat(&refs)
     }
     fn parameters(&self) -> Vec<Var> {
-        let mut params=Vec::new();
-        for h in self.heads.iter(){
+        let mut params = Vec::new();
+        for h in self.heads.iter() {
             params.extend_from_slice(&h.parameters());
         }
         params
