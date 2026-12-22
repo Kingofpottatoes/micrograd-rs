@@ -1,7 +1,6 @@
 use mg_autograd::Var;
 use mg_nn::{
-    Module,
-    attention::{Head, MultiHead},
+    Module, attention::{Block, Head, MultiHead},
 };
 use mg_tensor::Tensor;
 
@@ -34,6 +33,13 @@ fn causality_check() {
 fn multi_head_forward_size_check() {
     let t = Var::new(Tensor::rand([2, 5, 32]));
     let head = MultiHead::new(32, 4);
+    let result = head.forward(&t);
+    assert_eq!(result.data().shape(), [2, 5, 32])
+}
+#[test]
+fn block_froward_size_check(){
+    let t = Var::new(Tensor::rand([2, 5, 32]));
+    let head = Block::new(32, 4);
     let result = head.forward(&t);
     assert_eq!(result.data().shape(), [2, 5, 32])
 }

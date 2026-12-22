@@ -1,7 +1,7 @@
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
-use crate::{Linear, Module};
+use crate::{Linear, Module, Relu, Sequential};
 
 pub struct Head {
     query: Linear,
@@ -86,6 +86,35 @@ impl Module for MultiHead {
         for h in self.heads.iter() {
             params.extend_from_slice(&h.parameters());
         }
+        params
+    }
+}
+
+pub struct Block{
+    attention:MultiHead,
+    ffwd:Sequential,
+}
+
+impl Block{
+    pub fn new(n_embd:usize,n_head:usize)->Block{
+        let attention=MultiHead::new(n_embd, n_head);
+        let ffwd = Sequential::new(vec![
+            Box::new(Linear::new(n_embd, 4 * n_embd)),
+            Box::new(Relu),
+            Box::new(Linear::new(4 * n_embd, n_embd)),
+        ]);
+        Block { attention, ffwd }
+    }
+}
+impl Module for Block {
+    fn forward(&self, x: &Var) -> Var {
+        let x1=x.add(&self.attention.forward(x));
+        x1.add(&self.ffwd.forward(&x1))
+    }
+    fn parameters(&self) -> Vec<Var> {
+        let mut params=Vec::new();
+        params.extend(self.attention.parameters());
+        params.extend(self.ffwd.parameters());
         params
     }
 }
