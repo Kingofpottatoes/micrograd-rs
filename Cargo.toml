@@ -73,6 +73,10 @@ name = "evo_xor_es"
 name = "gpt_train"
 path = "examples/mini-gpt/gpt_train.rs"
 
+[[example]]
+name = "gpt_generate"
+path = "examples/mini-gpt/gpt_generate.rs"
+
 [dev-dependencies]
 image = "0.25.10"
 safetensors = "0.8.0"

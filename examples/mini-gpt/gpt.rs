@@ -1,0 +1,153 @@
+use mg_autograd::{Var, no_grad};
+use mg_nn::{LayerNorm, Linear, Module, attention::Block, prefixed};
+use mg_tensor::{Tensor, with_rng};
+use rand::RngExt;
+
+pub struct Gpt {
+    tok_emb: Var,
+    pos_emb: Var,
+    blocks: Vec<Block>,
+    lm_head: Linear,
+    vocab_size: usize,
+    block_size: usize,
+    n_embd: usize,
+    ln_f: LayerNorm,
+}
+impl Gpt {
+    pub fn new(
+        vocab_size: usize,
+        block_size: usize,
+        n_embd: usize,
+        n_head: usize,
+        n_layer: usize,
+        dropout: f32,
+    ) -> Gpt {
+        let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
+        let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
+        let lm_head = Linear::new(n_embd, vocab_size);
+        let mut blocks = Vec::new();
+        for _ in 0..n_layer {
+            blocks.push(Block::new(n_embd, n_head, dropout));
+        }
+        let ln_f = LayerNorm::new(n_embd);
+        Gpt {
+            tok_emb,
+            pos_emb,
+            blocks,
+            lm_head,
+            vocab_size,
+            block_size,
+            n_embd,
+            ln_f,
+        }
+    }
+    pub fn block_size(&self) -> usize {
+        self.block_size
+    }
+    pub fn vocab_size(&self) -> usize {
+        self.vocab_size
+    }
+}
+impl Module for Gpt {
+    fn forward(&self, x: &Var) -> Var {
+        let batch_size = x.data().shape()[0];
+        let ids = x
+            .data()
+            .data()
+            .iter()
+            .map(|&v| v as usize)
+            .collect::<Vec<usize>>();
+        let tok = self.tok_emb.embedding(&ids);
+        let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
+        let mut h = tok_3d.add(&self.pos_emb);
+        for block in self.blocks.iter() {
+            h = block.forward(&h);
+        }
+        h = self.ln_f.forward(&h);
+        let logits = self.lm_head.forward(&h);
+        logits.reshape(&[batch_size * self.block_size, self.vocab_size])
+    }
+    fn parameters(&self) -> Vec<Var> {
+        let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
+        params.extend(self.lm_head.parameters());
+        for block in self.blocks.iter() {
+            params.extend(block.parameters());
+        }
+        params.extend(self.ln_f.parameters());
+        params
+    }
+    fn train(&self) {
+        for block in self.blocks.iter() {
+            block.train();
+        }
+    }
+    fn eval(&self) {
+        for block in self.blocks.iter() {
+            block.eval();
+        }
+    }
+    fn named_parameters(&self) -> Vec<(String, Var)> {
+        let mut parameters = vec![
+            ("tok_emb".to_string(), self.tok_emb.clone()),
+            ("pos_emb".to_string(), self.pos_emb.clone()),
+        ];
+        for (i, block) in self.blocks.iter().enumerate() {
+            parameters.extend(prefixed(&format!("blocks.{i}"), block));
+        }
+        parameters.extend(prefixed("ln_f", &self.ln_f));
+        parameters.extend(prefixed("lm_head", &self.lm_head));
+        parameters
+    }
+}
+
+#[allow(dead_code)]
+pub fn get_batch(
+    tokens: &[usize],
+    block_size: usize,
+    batch_size: usize,
+) -> (Vec<usize>, Vec<usize>) {
+    let mut x = Vec::with_capacity(batch_size * block_size);
+    let mut y = Vec::with_capacity(batch_size * block_size);
+    for _ in 0..batch_size {
+        let start = with_rng(|rng| rng.random_range(0..tokens.len() - block_size));
+        x.extend_from_slice(&tokens[start..start + block_size]);
+        y.extend_from_slice(&tokens[(start + 1)..(start + block_size + 1)]);
+    }
+    (x, y)
+}
+pub fn tokens_to_var(ids: &[usize], shape: &[usize]) -> Var {
+    let data = ids.iter().map(|&v| v as f32).collect::<Vec<f32>>();
+    Var::new(Tensor::from_vec(data, shape))
+}
+pub fn sample(probs: &[f32]) -> usize {
+    let mut cumul = 0.0;
+    let r = with_rng(|rng| rng.random_range(0.0..1.0));
+    for (i, prob) in probs.iter().enumerate() {
+        cumul += prob;
+        if cumul >= r {
+            return i;
+        }
+    }
+    probs.len() - 1
+}
+pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize) -> Vec<usize> {
+    let mut context = start.to_vec();
+    let mut generated_txt = Vec::new();
+    for _ in 0..n_tokens {
+        let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, model.block_size()])));
+        let logits = (0..model.vocab_size())
+            .map(|j| logits.data().get([model.block_size() - 1, j]))
+            .collect::<Vec<f32>>();
+        let max = logits.iter().copied().fold(f32::MIN, f32::max);
+        let exp_logits_sum = logits.iter().map(|logit| (logit - max).exp()).sum::<f32>();
+        let softmax = logits
+            .iter()
+            .map(|logit| (logit - max).exp() / exp_logits_sum)
+            .collect::<Vec<f32>>();
+        let next = sample(&softmax);
+        generated_txt.push(next);
+        context.push(next);
+        context.remove(0);
+    }
+    generated_txt
+}
