@@ -1,7 +1,7 @@
 use mg_autograd::{Var, no_grad};
 use mg_nn::{
-    Linear, Module, Relu, Sequential,
-    attention::MultiHead,
+    Linear, Module,
+    attention::Block,
     data::{one_hot, tokenizer::CharTokenizer},
     loss::cross_entropy_loss,
     metrics::evaluate_loss,
@@ -12,30 +12,32 @@ use rand::RngExt;
 struct Gpt {
     tok_emb: Var,
     pos_emb: Var,
-    head: MultiHead,
-    ffwd: Sequential,
+    blocks: Vec<Block>,
     lm_head: Linear,
     vocab_size: usize,
     block_size: usize,
     n_embd: usize,
 }
 impl Gpt {
-    pub fn new(vocab_size: usize, block_size: usize, n_embd: usize, n_head: usize) -> Gpt {
+    pub fn new(
+        vocab_size: usize,
+        block_size: usize,
+        n_embd: usize,
+        n_head: usize,
+        n_layer: usize,
+    ) -> Gpt {
         let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
         let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
-        let head = MultiHead::new(n_embd, n_head);
         let lm_head = Linear::new(n_embd, vocab_size);
-        let ffwd = Sequential::new(vec![
-            Box::new(Linear::new(n_embd, 4 * n_embd)),
-            Box::new(Relu),
-            Box::new(Linear::new(4 * n_embd, n_embd)),
-        ]);
+        let mut blocks = Vec::new();
+        for _ in 0..n_layer {
+            blocks.push(Block::new(n_embd, n_head));
+        }
         Gpt {
             tok_emb,
             pos_emb,
-            head,
-            ffwd,
             lm_head,
+            blocks,
             vocab_size,
             block_size,
             n_embd,
@@ -46,17 +48,19 @@ impl Gpt {
         let x_one_hot = Var::new(one_hot(x, self.vocab_size));
         let tok = x_one_hot.matmul(&self.tok_emb);
         let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
-        let h = tok_3d.add(&self.pos_emb);
-        let att = self.head.forward(&h);
-        let ff = self.ffwd.forward(&att);
-        let logits = self.lm_head.forward(&ff);
+        let mut h = tok_3d.add(&self.pos_emb);
+        for block in self.blocks.iter() {
+            h = block.forward(&h);
+        }
+        let logits = self.lm_head.forward(&h);
         logits.reshape(&[batch_size * self.block_size, self.vocab_size])
     }
     pub fn parameters(&self) -> Vec<Var> {
         let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
-        params.extend(self.head.parameters());
         params.extend(self.lm_head.parameters());
-        params.extend(self.ffwd.parameters());
+        for block in self.blocks.iter() {
+            params.extend(block.parameters());
+        }
         params
     }
 }
@@ -78,7 +82,8 @@ fn main() {
     let batch_size = 32;
     let n_embd = 32;
     let n_head = 4;
-    let model = Gpt::new(vocab_size, block_size, n_embd, n_head);
+    let n_layers = 3;
+    let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers);
     let mut adam = Adam::new(model.parameters(), 0.01);
     for i in 0..2000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);

@@ -90,14 +90,14 @@ impl Module for MultiHead {
     }
 }
 
-pub struct Block{
-    attention:MultiHead,
-    ffwd:Sequential,
+pub struct Block {
+    attention: MultiHead,
+    ffwd: Sequential,
 }
 
-impl Block{
-    pub fn new(n_embd:usize,n_head:usize)->Block{
-        let attention=MultiHead::new(n_embd, n_head);
+impl Block {
+    pub fn new(n_embd: usize, n_head: usize) -> Block {
+        let attention = MultiHead::new(n_embd, n_head);
         let ffwd = Sequential::new(vec![
             Box::new(Linear::new(n_embd, 4 * n_embd)),
             Box::new(Relu),
@@ -108,11 +108,11 @@ impl Block{
 }
 impl Module for Block {
     fn forward(&self, x: &Var) -> Var {
-        let x1=x.add(&self.attention.forward(x));
+        let x1 = x.add(&self.attention.forward(x));
         x1.add(&self.ffwd.forward(&x1))
     }
     fn parameters(&self) -> Vec<Var> {
-        let mut params=Vec::new();
+        let mut params = Vec::new();
         params.extend(self.attention.parameters());
         params.extend(self.ffwd.parameters());
         params
