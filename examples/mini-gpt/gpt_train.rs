@@ -7,7 +7,7 @@ use mg_nn::{
     data::{one_hot, tokenizer::BpeTokenizer},
     loss::cross_entropy_loss,
     metrics::evaluate_loss,
-    optimizer::{Adam, Optimizer},
+    optimizer::{Adam, Optimizer, cosine_lr},
 };
 use mg_tensor::manual_seed;
 
@@ -59,6 +59,7 @@ fn main() {
         let loss = cross_entropy_loss(&logits, &y_one_hot);
         adam.zero_grad();
         loss.backward();
+        adam.set_lr(cosine_lr(i, 200, 5000, 0.003, 0.0003));
         adam.step();
         if i % 100 == 0 {
             model.eval();

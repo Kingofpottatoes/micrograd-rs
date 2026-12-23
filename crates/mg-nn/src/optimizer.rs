@@ -1,3 +1,5 @@
+use std::f32::consts::PI;
+
 use mg_autograd::Var;
 use mg_tensor::Tensor;
 
@@ -69,6 +71,9 @@ impl Adam {
         self.lr = lr;
         self
     }
+    pub fn set_lr(&mut self, lr: f32) {
+        self.lr = lr;
+    }
     pub fn beta1(mut self, beta1: f32) -> Adam {
         self.beta1 = beta1;
         self
@@ -108,4 +113,18 @@ impl Optimizer for Adam {
             self.param_list[i].apply_delta(&delta);
         }
     }
+}
+
+pub fn cosine_lr(
+    step: usize,
+    warmup_steps: usize,
+    total_steps: usize,
+    max_lr: f32,
+    min_lr: f32,
+) -> f32 {
+    if step < warmup_steps {
+        return max_lr * ((step + 1) / warmup_steps) as f32;
+    }
+    let progress = ((step - warmup_steps) / (total_steps - warmup_steps)) as f32;
+    min_lr + 0.5 * (max_lr - min_lr) * (1.0 + (PI * progress).cos())
 }
