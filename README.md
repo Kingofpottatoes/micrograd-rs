@@ -12,11 +12,13 @@ I wanted to build some projects involving AI, and I learned many things about th
 - **Var**: reverse-mode automatic differentiation on tensors.
   You can implement your own custom operations.
 - **Layers**: Linear, ReLU, Tanh, Sigmoid, Sequential, Conv2d, MaxPool2d, Flatten, Dropout etc.
-- **Optimizers**: SGD, Adam
+- **Optimizers**: SGD, Adam/AdamW
 - **Losses**: MSE, BCE, cross-entropy
 - **Save/Load**: save/load models to/from the safetensors format
 - **Data**: `DataLoader` (batching), `one_hot`, load folder
 - **Metrics**: confusion matrix, precision, recall, threshold prediction
+- **Transformer**: multi-head attention with causal mask, LayerNorm, embedding and block pre-norm
+- **Tokenizers**: char tokenizer and BPE (train, save and load)
 - **Plots**: loss curve, decision boundary, weights, heatmap (with overlay) and computation graph plot.
 - **Tests**: a lot of tests, which I *maybe* regret writing so many of
 - **Scalar engine**: the original micrograd-style `Value` engine, kept for learning and experimenting with different 
@@ -49,6 +51,56 @@ architectures.
  <p align="center">
     <img src="showcase/graph_neat.svg" width="100%">
 </p>
+
+- A small GPT (attention, BPE tokenizer) trained on Shakespeare on a laptop CPU, in about 15 minutes:
+
+(i still talk English better than him)
+
+| Parameter | Value |
+|---|---|
+| Dataset | Tiny Shakespeare (~1.1M characters) |
+| Tokenizer | BPE, 500 merges (vocabulary of 565 tokens) |
+| Context length | 32 tokens |
+| Embedding size | 64 |
+| Heads / layers | 4 / 4 |
+| Dropout | 0.2 |
+| Parameters | ~240k |
+| Optimizer | AdamW (lr 0.003, weight decay 0.1) |
+| Batch size | 32 |
+| Steps | 5000 |
+| Training time | ~15 min on a Ryzen 5 4650U (CPU only) |
+| Validation loss | 3.82 (≈ 1.68 per character) |
+
+example of generated text:
+
+```text
+ base that teared of my meet you,
+Or sweet the monly pretty from our kine;
+She come this grace you marry and go
+Prepution marched his crown of my face?
+
+HENRY BOLINGBROKE:
+How it is not not go to the word.
+
+HENRY BOLINGBROKE:
+How farewell?
+
+MENENIUS:
+Nay, night.
+
+QUEEN MARGARET:
+How, and Bolingbrokes of this law
+That thou no despity of man me.
+
+KING RICHARD III:
+By him to power, nor bear may country
+Compair: I must know not both no more need, and as majest
+Put and and where not come to turning: where is a good and discousin England
+Of them, and what we shall no more long
+To take the follows: what's a fell and dukes
+To do you to say.
+```
+it sounds like Shakespeare, but it makes no sense (yet).
 
 ## How to use it
  
@@ -124,6 +176,8 @@ cargo run --release --example evo_xor_es
 cargo run --release --example neat_xor
 cargo run --release --example neat_xor_lamark
 dot -Tsvg plot_results/graph_neat.dot -o plot_results/graph_neat.svg #you need Graphviz
+cargo run --release --example gpt_train
+cargo run --release --example gpt_generate "Your prompt" #ROMEO: by default
 ```
  
 The MNIST examples need the data in `data/mnist`.
@@ -142,6 +196,13 @@ The cracks examples need the data in `data/cracks`.
 Download the data set from : https://data.mendeley.com/datasets/5y9wdsg2zt/2
 
 (thanks to them for the data set)
+
+to train minigpt you need Shakespeare data, run :
+
+```bash
+mkdir -p data/shakespeare
+curl -L -o data/shakespeare/input.txt https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
+```
  
 ## Organisation
  
@@ -149,7 +210,7 @@ Download the data set from : https://data.mendeley.com/datasets/5y9wdsg2zt/2
 |---|---|---|
 | `tensor` | `mg-tensor` | N-dimensional `f32` tensors |
 | `autograd`, `ops` | `mg-autograd` | `Var`, the `Op` trait, gradients |
-| `nn`, `loss`, `optimizer`, `data`, `io`, `metrics`, `vision` | `mg-nn` | layers, losses, SGD/Adam, data loading, save/load |
+| `nn`, `loss`, `optimizer`, `data`, `io`, `metrics`, `vision`, `attention` | `mg-nn` | layers, losses, SGD/Adam(W), data loading, save/load, tokenizers, |
 | `evo`| `mg-evo` | NEAT (with gradient fine-tuning), GA, OpenAI-ES |
 | `visualizer` | `mg-viz` | plots (feature `viz`) computation graph |
  
