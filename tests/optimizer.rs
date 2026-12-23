@@ -50,14 +50,14 @@ fn adam_zero_grad_check() {
     }
 }
 #[test]
-fn adam_no_grad_decay(){
-    let w=Var::new(Tensor::fill([2,2],1.0));
-    let b=Var::new(Tensor::fill([2],1.0));
-    let mut adam=Adam::new(vec![w.clone(),b.clone()], 0.1).weight_decay(0.5);
+fn adam_no_grad_decay() {
+    let w = Var::new(Tensor::fill([2, 2], 1.0));
+    let b = Var::new(Tensor::fill([2], 1.0));
+    let mut adam = Adam::new(vec![w.clone(), b.clone()], 0.1).weight_decay(0.5);
     adam.zero_grad();
     adam.step();
-    assert!(w.data().data().iter().all(|v| (v-0.95).abs()<1e-6));
-    assert!(b.data().data().iter().all(|v| (v-1.0).abs()<1e-6))
+    assert!(w.data().data().iter().all(|v| (v - 0.95).abs() < 1e-6));
+    assert!(b.data().data().iter().all(|v| (v - 1.0).abs() < 1e-6))
 }
 
 #[test]

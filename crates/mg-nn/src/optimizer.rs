@@ -38,7 +38,7 @@ pub struct Adam {
     beta2: f32,
     eps: f32,
     t: usize,
-    weight_decay:f32
+    weight_decay: f32,
 }
 
 impl Adam {
@@ -58,11 +58,11 @@ impl Adam {
             beta2: 0.999,
             eps: 1e-8,
             t: 0,
-            weight_decay:0.0
+            weight_decay: 0.0,
         }
     }
-    pub fn weight_decay(mut self, weight_decay:f32)->Adam{
-        self.weight_decay=weight_decay;
+    pub fn weight_decay(mut self, weight_decay: f32) -> Adam {
+        self.weight_decay = weight_decay;
         self
     }
     pub fn lr(mut self, lr: f32) -> Adam {
@@ -102,8 +102,8 @@ impl Optimizer for Adam {
             let mu = self.m[i].scale(1.0 / (1.0 - self.beta1.powi(self.t as i32)));
             let vu = self.v[i].scale(1.0 / (1.0 - self.beta2.powi(self.t as i32)));
             let mut delta = mu.div_elem(&vu.map(|x| x.sqrt() + self.eps)).scale(self.lr);
-            if self.weight_decay>0.0 && self.param_list[i].data().ndim()>=2{
-                delta=delta.add(&(&self.param_list[i].data()).scale(self.lr*self.weight_decay))
+            if self.weight_decay > 0.0 && self.param_list[i].data().ndim() >= 2 {
+                delta = delta.add(&self.param_list[i].data().scale(self.lr * self.weight_decay))
             }
             self.param_list[i].apply_delta(&delta);
         }
