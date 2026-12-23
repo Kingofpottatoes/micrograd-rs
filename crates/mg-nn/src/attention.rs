@@ -66,6 +66,7 @@ pub fn causal_mask(size: usize) -> Tensor {
 
 pub struct MultiHead {
     heads: Vec<Head>,
+    proj: Linear,
 }
 impl MultiHead {
     pub fn new(n_embd: usize, n_head: usize) -> MultiHead {
@@ -75,7 +76,8 @@ impl MultiHead {
         for _ in 0..n_head {
             heads.push(Head::new(n_embd, head_size));
         }
-        MultiHead { heads }
+        let proj=Linear::new(n_embd, n_embd);
+        MultiHead { heads, proj }
     }
 }
 impl Module for MultiHead {
@@ -86,13 +88,14 @@ impl Module for MultiHead {
             .map(|h| h.forward(x))
             .collect::<Vec<Var>>();
         let refs = outputs.iter().collect::<Vec<&Var>>();
-        Var::concat(&refs)
+        self.proj.forward(&Var::concat(&refs))
     }
     fn parameters(&self) -> Vec<Var> {
         let mut params = Vec::new();
         for h in self.heads.iter() {
             params.extend_from_slice(&h.parameters());
         }
+        params.extend(self.proj.parameters());
         params
     }
     fn named_parameters(&self) -> Vec<(String, Var)> {
@@ -100,6 +103,7 @@ impl Module for MultiHead {
         for (i, head) in self.heads.iter().enumerate() {
             parameters.extend(prefixed(&i.to_string(), head));
         }
+        parameters.extend(prefixed("proj", &self.proj));
         parameters
     }
 }
