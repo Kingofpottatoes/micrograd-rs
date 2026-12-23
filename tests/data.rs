@@ -1,4 +1,4 @@
-use mg_nn::data::tokenizer::CharTokenizer;
+use mg_nn::data::tokenizer::{BpeTokenizer, CharTokenizer};
 use micrograd_rs::data::images::load_gray;
 use micrograd_rs::{data::DataLoader, tensor::Tensor};
 
@@ -99,4 +99,16 @@ fn encode_then_decode_is_txt() {
     let txt = "i like potatoes";
     let tokenizer = CharTokenizer::new(txt);
     assert_eq!(txt, tokenizer.decode(&tokenizer.encode(txt)))
+}
+#[test]
+fn encode_then_decode_is_txt_bpe() {
+    let txt = "i like potatoes";
+    let tokenizer = BpeTokenizer::train(txt, 10);
+    assert_eq!(txt, tokenizer.decode(&tokenizer.encode(txt)))
+}
+#[test]
+fn unit_test_vocabb_size_bpe() {
+    let txt = "the theme";
+    let tokenizer = BpeTokenizer::train(txt, 2);
+    assert_eq!(5, tokenizer.encode(txt).len())
 }
