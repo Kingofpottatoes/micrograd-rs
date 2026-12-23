@@ -68,6 +68,6 @@ fn main() {
         .save("models/minigpt.safetensors")
         .expect("failed to save the model");
     let context = txt_eval_tokens[..block_size].to_vec();
-    let generated_txt = generate(&model, &context, 300);
+    let generated_txt = generate(&model, &context, 300,0.5);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }

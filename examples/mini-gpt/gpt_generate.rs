@@ -26,6 +26,6 @@ fn main() {
         .expect("unable to load the model");
     model.eval();
     let context = &txt_eval_tokens[..block_size];
-    let generated_txt = generate(&model, context, 300);
+    let generated_txt = generate(&model, context, 300,0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }

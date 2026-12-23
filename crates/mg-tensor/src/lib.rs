@@ -219,11 +219,12 @@ impl Tensor {
         let this = self.contiguous();
         let that = other.contiguous();
         if self.shape == other.shape {
-        data=this
+            data = this
                 .data
                 .iter()
                 .zip(that.data.iter())
-                .map(|(&x, &y)| f(x, y)).collect::<Vec<f32>>();
+                .map(|(&x, &y)| f(x, y))
+                .collect::<Vec<f32>>();
             return Tensor::from_vec(data, output_shape);
         }
         if n == 0 {
@@ -249,7 +250,7 @@ impl Tensor {
                 ib += coord * strides_b[d];
             }
             for j in 0..row_len {
-                data[k + j] =f(this.data[ia], that.data[ib]);
+                data[k + j] = f(this.data[ia], that.data[ib]);
                 ia += step_a;
                 ib += step_b;
             }
@@ -391,7 +392,7 @@ impl Tensor {
     }
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Tensor {
         let this = self.contiguous();
-        let data=this.data.iter().map( |v| f(*v)).collect::<Vec<f32>>();
+        let data = this.data.iter().map(|v| f(*v)).collect::<Vec<f32>>();
         Tensor::from_vec(data, self.shape.clone())
     }
     pub fn add(&self, other: &Tensor) -> Tensor {
@@ -416,7 +417,7 @@ impl Tensor {
     }
     pub fn scale(&self, v: f32) -> Tensor {
         let this = self.contiguous();
-        let data=this.data.iter().map(|x| x*v).collect::<Vec<f32>>();
+        let data = this.data.iter().map(|x| x * v).collect::<Vec<f32>>();
         Tensor::from_vec(data, self.shape.clone())
     }
     pub fn im2col(&self, k: usize, stride: usize) -> Tensor {

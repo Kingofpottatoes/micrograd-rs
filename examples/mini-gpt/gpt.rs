@@ -130,13 +130,14 @@ pub fn sample(probs: &[f32]) -> usize {
     }
     probs.len() - 1
 }
-pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize) -> Vec<usize> {
+pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32) -> Vec<usize> {
+    assert!(temperature > 0.0, "temperature should be positive");
     let mut context = start.to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..n_tokens {
         let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, model.block_size()])));
         let logits = (0..model.vocab_size())
-            .map(|j| logits.data().get([model.block_size() - 1, j]))
+            .map(|j| logits.data().get([model.block_size() - 1, j]) / temperature)
             .collect::<Vec<f32>>();
         let max = logits.iter().copied().fold(f32::MIN, f32::max);
         let exp_logits_sum = logits.iter().map(|logit| (logit - max).exp()).sum::<f32>();
