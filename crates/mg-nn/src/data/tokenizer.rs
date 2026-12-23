@@ -9,6 +9,9 @@ impl CharTokenizer {
         let char_set = text.chars().collect::<HashSet<char>>();
         let mut vocabulary = char_set.into_iter().collect::<Vec<char>>();
         vocabulary.sort();
+        CharTokenizer::from_vocabulary(vocabulary)
+    }
+    pub fn from_vocabulary(vocabulary: Vec<char>) -> CharTokenizer {
         let mut encoder = HashMap::new();
         for (i, &char) in vocabulary.iter().enumerate() {
             encoder.insert(char, i);
@@ -20,6 +23,9 @@ impl CharTokenizer {
     }
     pub fn vocab_size(&self) -> usize {
         self.vocabulary.len()
+    }
+    pub fn vocab(&self) -> &[char] {
+        &self.vocabulary
     }
     pub fn encode(&self, text: &str) -> Vec<usize> {
         let mut tokens = Vec::with_capacity(text.len());
@@ -111,5 +117,58 @@ impl BpeTokenizer {
     }
     pub fn vocab_size(&self) -> usize {
         self.vocabulary.len()
+    }
+    pub fn save(&self, path: &str) -> std::io::Result<()> {
+        let mut content = self
+            .tokenizer
+            .vocab()
+            .iter()
+            .map(|&c| (c as u32).to_string())
+            .collect::<Vec<String>>()
+            .join(" ");
+        content.push('\n');
+        for (a, b) in self.merges.iter() {
+            content.push_str(&format!("{a} {b}\n"));
+        }
+        std::fs::write(path, content)
+    }
+    pub fn load(path: &str) -> std::io::Result<BpeTokenizer> {
+        let content = std::fs::read_to_string(path)?;
+        let mut lines = content.lines();
+        let first_line = lines.next().expect("file contains no tokens");
+        let solo_tokens = first_line
+            .split_whitespace()
+            .map(|number| {
+                char::from_u32(number.parse().expect("unreadable token under u32 format"))
+                    .expect("failed to load the token to a char")
+            })
+            .collect::<Vec<char>>();
+        let tokenizer = CharTokenizer::from_vocabulary(solo_tokens);
+        let mut merges = Vec::new();
+        for line in lines {
+            let mut parts = line.split_whitespace();
+            let a = parts
+                .next()
+                .expect("missing token id in merge line")
+                .parse::<usize>()
+                .expect("unparsable token id");
+            let b = parts
+                .next()
+                .expect("missing token id in merge line")
+                .parse::<usize>()
+                .expect("unparsable token id");
+            merges.push((a, b));
+        }
+        let mut vocabulary = (0..tokenizer.vocab_size())
+            .map(|id| tokenizer.decode(&[id]))
+            .collect::<Vec<String>>();
+        for (a, b) in merges.iter() {
+            vocabulary.push(format!("{}{}", vocabulary[*a], vocabulary[*b]));
+        }
+        Ok(BpeTokenizer {
+            tokenizer,
+            merges,
+            vocabulary,
+        })
     }
 }
