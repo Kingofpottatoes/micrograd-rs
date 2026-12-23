@@ -22,8 +22,8 @@ impl Gpt {
         n_layer: usize,
         dropout: f32,
     ) -> Gpt {
-        let tok_emb = Var::new(Tensor::rand([vocab_size, n_embd]).scale(0.1));
-        let pos_emb = Var::new(Tensor::rand([block_size, n_embd]).scale(0.1));
+        let tok_emb = Var::new(Tensor::randn([vocab_size, n_embd]).scale(0.02));
+        let pos_emb = Var::new(Tensor::randn([block_size, n_embd]).scale(0.02));
         let lm_head = Linear::new(n_embd, vocab_size);
         let mut blocks = Vec::new();
         for _ in 0..n_layer {

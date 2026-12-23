@@ -7,13 +7,15 @@ use std::cell::Cell;
 pub enum Init {
     He,
     Xavier,
+    Normal(f32),
 }
 
 impl Init {
-    fn limit(&self, n_in: usize, n_out: usize) -> f32 {
+    fn weights(&self, shape: [usize; 2], fan_in: usize, fan_out: usize) -> Tensor {
         match self {
-            Init::He => (6.0 / n_in as f32).sqrt(),
-            Init::Xavier => (6.0 / (n_in + n_out) as f32).sqrt(),
+            Init::He => Tensor::rand(shape).scale((6.0 / fan_in as f32).sqrt()),
+            Init::Xavier => Tensor::rand(shape).scale((6.0 / (fan_in + fan_out) as f32).sqrt()),
+            Init::Normal(std) => Tensor::randn(shape).scale(*std),
         }
     }
 }
@@ -80,8 +82,7 @@ impl Linear {
         Linear::with_init(n_inputs, n_outputs, Init::He)
     }
     pub fn with_init(n_inputs: usize, n_outputs: usize, init: Init) -> Linear {
-        let limit = init.limit(n_inputs, n_outputs);
-        let w = Var::new(Tensor::rand(vec![n_inputs, n_outputs]).scale(limit));
+        let w = Var::new(init.weights([n_inputs, n_outputs], n_inputs, n_outputs));
         let b = Var::new(Tensor::fill(vec![1, n_outputs], 0.0));
         Linear { w, b }
     }
@@ -215,8 +216,7 @@ impl Conv2d {
     pub fn with_init(c_in: usize, c_out: usize, k: usize, init: Init) -> Conv2d {
         let fan_in = c_in * k * k;
         let fan_out = c_out * k * k;
-        let limits = init.limit(fan_in, fan_out);
-        let w = Var::new(Tensor::rand([c_in * k * k, c_out]).scale(limits));
+        let w = Var::new(init.weights([c_in * k * k, c_out], fan_in, fan_out));
         let b = Var::new(Tensor::fill([1, c_out], 0.0));
         Conv2d {
             w,

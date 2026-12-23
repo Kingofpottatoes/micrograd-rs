@@ -146,6 +146,17 @@ impl Tensor {
         });
         Tensor::from_vec(data, shape)
     }
+    pub fn randn(shape: impl Into<Vec<usize>>) -> Tensor {
+        let shape = shape.into();
+        let data = with_rng(|rng| {
+            let mut data = Vec::new();
+            for _ in 0..shape.iter().product() {
+                data.push(randn(rng));
+            }
+            data
+        });
+        Tensor::from_vec(data, shape)
+    }
     pub fn flat_index(&self, indices: impl AsRef<[usize]>) -> usize {
         let indices = indices.as_ref();
         let mut flattened_indice = 0;
