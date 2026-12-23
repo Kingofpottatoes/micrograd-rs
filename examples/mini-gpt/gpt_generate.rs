@@ -21,7 +21,7 @@ fn main() {
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
     model.load(MODEL_PATH).expect("unable to load the model");
     model.eval();
-    let context = &tokenizer.encode("prompt:\n");
+    let context = &tokenizer.encode(&std::env::args().nth(1).unwrap_or("ROMEO:".to_string()));
     let generated_txt = generate(&model, context, 300, 0.8, 0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }
