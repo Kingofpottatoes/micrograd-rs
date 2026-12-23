@@ -1,5 +1,5 @@
 use mg_autograd::{Var, no_grad};
-use mg_nn::{LayerNorm, Linear, Module, attention::Block, prefixed};
+use mg_nn::{LayerNorm, Module, attention::Block, prefixed};
 use mg_tensor::{Tensor, with_rng};
 use rand::RngExt;
 
@@ -7,7 +7,6 @@ pub struct Gpt {
     tok_emb: Var,
     pos_emb: Var,
     blocks: Vec<Block>,
-    lm_head: Linear,
     vocab_size: usize,
     block_size: usize,
     n_embd: usize,
@@ -24,7 +23,6 @@ impl Gpt {
     ) -> Gpt {
         let tok_emb = Var::new(Tensor::randn([vocab_size, n_embd]).scale(0.02));
         let pos_emb = Var::new(Tensor::randn([block_size, n_embd]).scale(0.02));
-        let lm_head = Linear::new(n_embd, vocab_size);
         let mut blocks = Vec::new();
         for _ in 0..n_layer {
             blocks.push(Block::new(n_embd, n_head, dropout));
@@ -34,7 +32,6 @@ impl Gpt {
             tok_emb,
             pos_emb,
             blocks,
-            lm_head,
             vocab_size,
             block_size,
             n_embd,
@@ -71,12 +68,11 @@ impl Module for Gpt {
             h = block.forward(&h);
         }
         h = self.ln_f.forward(&h);
-        let logits = self.lm_head.forward(&h);
+        let logits = h.matmul(&self.tok_emb.permute(&[1, 0]));
         logits.reshape(&[batch_size * seq_len, self.vocab_size])
     }
     fn parameters(&self) -> Vec<Var> {
         let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
-        params.extend(self.lm_head.parameters());
         for block in self.blocks.iter() {
             params.extend(block.parameters());
         }
@@ -102,7 +98,6 @@ impl Module for Gpt {
             parameters.extend(prefixed(&format!("blocks.{i}"), block));
         }
         parameters.extend(prefixed("ln_f", &self.ln_f));
-        parameters.extend(prefixed("lm_head", &self.lm_head));
         parameters
     }
 }
