@@ -71,8 +71,11 @@ impl BpeTokenizer {
         new_tokens
     }
     pub fn train(text: &str, n_merges: usize) -> BpeTokenizer {
+        BpeTokenizer::train_with_sample(text, text, n_merges)
+    }
+    pub fn train_with_sample(text: &str, sample: &str, n_merges: usize) -> BpeTokenizer{
         let tokenizer = CharTokenizer::new(text);
-        let mut tokens = tokenizer.encode(text);
+        let mut tokens = tokenizer.encode(sample);
         let mut vocabulary = (0..tokenizer.vocab_size())
             .map(|id| tokenizer.decode(&[id]))
             .collect::<Vec<String>>();

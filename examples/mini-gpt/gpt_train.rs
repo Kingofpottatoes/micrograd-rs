@@ -12,15 +12,22 @@ use mg_nn::{
 use mg_tensor::manual_seed;
 
 use crate::gpt::generate;
+const DATA_PATH:&str="data/tinystories/valid.txt";
+const TOKENIZER_PATH:&str="models/bpe_tinystories.txt";
+const MODEL_PATH:&str="models/minigpt_tinystories.safetensors";
 fn main() {
     manual_seed(0);
-    let txt = std::fs::read_to_string("data/shakespeare/input.txt")
-        .expect("failed to load shakespear data");
+    let txt = std::fs::read_to_string(DATA_PATH)
+        .expect("failed to load data");
     let start = std::time::Instant::now();
-    let tokenizer = BpeTokenizer::train(&txt, 500);
-    println!("{:?}", start.elapsed());
+    let sample=txt.chars().take(2_000_000).collect::<String>();
+    let tokenizer = BpeTokenizer::train_with_sample(&txt, &sample, 500);
+    println!("tokenizer training:{:?}", start.elapsed());
+    tokenizer.save(TOKENIZER_PATH).expect("failed to save tokenizer");
     println!("vocabulary len : {}", tokenizer.vocab_size());
+    let start = std::time::Instant::now();
     let txt_tokens = tokenizer.encode(&txt);
+    println!("tokenizer encoding:{:?}", start.elapsed());
     println!(
         "vocab size: {}, token size: {}, compression rate :{}",
         txt.chars().count(),
@@ -42,7 +49,7 @@ fn main() {
     let n_layers = 4;
     let dropout = 0.2;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
-    let mut adam = Adam::new(model.parameters(), 0.003);
+    let mut adam = Adam::new(model.parameters(), 0.003).weight_decay(0.1);
     let start = std::time::Instant::now();
     for i in 0..5000 {
         let (x, y) = get_batch(txt_train_tokens, block_size, batch_size);
@@ -71,11 +78,11 @@ fn main() {
         }
     }
     model.eval();
-    println!("{:?}", start.elapsed());
+    println!("model training {:?}", start.elapsed());
     model
-        .save("midgpt_bpe.safetensors")
+        .save(MODEL_PATH)
         .expect("failed to save the model");
     let context = txt_eval_tokens[..block_size].to_vec();
-    let generated_txt = generate(&model, &context, 300, 0.5);
+    let generated_txt = generate(&model, &context, 300, 0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }

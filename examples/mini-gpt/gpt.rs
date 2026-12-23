@@ -50,6 +50,8 @@ impl Gpt {
 }
 impl Module for Gpt {
     fn forward(&self, x: &Var) -> Var {
+        let seq_len = x.data().shape()[1];
+        assert!(seq_len<=self.block_size(),"sequence longer than block_size");
         let batch_size = x.data().shape()[0];
         let ids = x
             .data()
@@ -58,14 +60,16 @@ impl Module for Gpt {
             .map(|&v| v as usize)
             .collect::<Vec<usize>>();
         let tok = self.tok_emb.embedding(&ids);
-        let tok_3d = tok.reshape(&[batch_size, self.block_size, self.n_embd]);
-        let mut h = tok_3d.add(&self.pos_emb);
+        let tok_3d = tok.reshape(&[batch_size, seq_len, self.n_embd]);
+        let position_ids=(0..seq_len).collect::<Vec<usize>>();
+        let pos=self.pos_emb.embedding(&position_ids);
+        let mut h = tok_3d.add(&pos);
         for block in self.blocks.iter() {
             h = block.forward(&h);
         }
         h = self.ln_f.forward(&h);
         let logits = self.lm_head.forward(&h);
-        logits.reshape(&[batch_size * self.block_size, self.vocab_size])
+        logits.reshape(&[batch_size * seq_len, self.vocab_size])
     }
     fn parameters(&self) -> Vec<Var> {
         let mut params = vec![self.tok_emb.clone(), self.pos_emb.clone()];
@@ -131,13 +135,14 @@ pub fn sample(probs: &[f32]) -> usize {
     probs.len() - 1
 }
 pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32) -> Vec<usize> {
+    assert!(!start.is_empty(),"model need context");
     assert!(temperature > 0.0, "temperature should be positive");
-    let mut context = start.to_vec();
+    let mut context=start[start.len().saturating_sub(model.block_size)..].to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..n_tokens {
-        let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, model.block_size()])));
+        let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, context.len()])));
         let logits = (0..model.vocab_size())
-            .map(|j| logits.data().get([model.block_size() - 1, j]) / temperature)
+            .map(|j| logits.data().get([context.len() - 1, j]) / temperature)
             .collect::<Vec<f32>>();
         let max = logits.iter().copied().fold(f32::MIN, f32::max);
         let exp_logits_sum = logits.iter().map(|logit| (logit - max).exp()).sum::<f32>();
@@ -148,7 +153,9 @@ pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32)
         let next = sample(&softmax);
         generated_txt.push(next);
         context.push(next);
-        context.remove(0);
+        if context.len()>model.block_size{
+            context.remove(0);
+        }
     }
     generated_txt
 }
