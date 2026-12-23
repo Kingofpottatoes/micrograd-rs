@@ -76,7 +76,7 @@ impl MultiHead {
         for _ in 0..n_head {
             heads.push(Head::new(n_embd, head_size));
         }
-        let proj=Linear::new(n_embd, n_embd);
+        let proj = Linear::new(n_embd, n_embd);
         MultiHead { heads, proj }
     }
 }

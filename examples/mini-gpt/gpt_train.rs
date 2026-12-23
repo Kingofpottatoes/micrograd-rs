@@ -13,8 +13,8 @@ use mg_tensor::manual_seed;
 
 use crate::gpt::generate;
 const DATA_PATH: &str = "data/shakespeare/input.txt";
-const TOKENIZER_PATH:&str="models/bpe_shakespeare.txt";
-const MODEL_PATH:&str="models/minigpt_shakespeare.safetensors";
+const TOKENIZER_PATH: &str = "models/bpe_shakespeare.txt";
+const MODEL_PATH: &str = "models/minigpt_shakespeare.safetensors";
 fn main() {
     manual_seed(0);
     let txt = std::fs::read_to_string(DATA_PATH).expect("failed to load data");
@@ -82,6 +82,6 @@ fn main() {
     println!("model training {:?}", start.elapsed());
     model.save(MODEL_PATH).expect("failed to save the model");
     let context = txt_eval_tokens[..block_size].to_vec();
-    let generated_txt = generate(&model, &context, 300, 0.8);
+    let generated_txt = generate(&model, &context, 300, 0.8, 0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }

@@ -137,9 +137,19 @@ pub fn sample(probs: &[f32]) -> usize {
     }
     probs.len() - 1
 }
-pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32) -> Vec<usize> {
+pub fn generate(
+    model: &Gpt,
+    start: &[usize],
+    n_tokens: usize,
+    temperature: f32,
+    top_p: f32,
+) -> Vec<usize> {
     assert!(!start.is_empty(), "model need context");
     assert!(temperature > 0.0, "temperature should be positive");
+    assert!(
+        top_p > 0.0 && top_p <= 1.0,
+        "top p should be between 0 and 1"
+    );
     let mut context = start[start.len().saturating_sub(model.block_size)..].to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..n_tokens {
@@ -153,7 +163,23 @@ pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32)
             .iter()
             .map(|logit| (logit - max).exp() / exp_logits_sum)
             .collect::<Vec<f32>>();
-        let next = sample(&softmax);
+        let mut sorted_ids = (0..model.vocab_size).collect::<Vec<usize>>();
+        sorted_ids.sort_by(|&a, &b| softmax[b].total_cmp(&softmax[a]));
+        let mut cumul_prob = 0.0;
+        let mut n_kept = 0;
+        for &id in sorted_ids.iter() {
+            if cumul_prob >= top_p {
+                break;
+            }
+            cumul_prob += softmax[id];
+            n_kept += 1
+        }
+        let kept_ids = &sorted_ids[..n_kept];
+        let kept_probs = kept_ids
+            .iter()
+            .map(|&v| softmax[v] / cumul_prob)
+            .collect::<Vec<f32>>();
+        let next = kept_ids[sample(&kept_probs)];
         generated_txt.push(next);
         context.push(next);
         if context.len() > model.block_size {

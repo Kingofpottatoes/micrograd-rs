@@ -22,6 +22,6 @@ fn main() {
     model.load(MODEL_PATH).expect("unable to load the model");
     model.eval();
     let context = &tokenizer.encode("prompt:\n");
-    let generated_txt = generate(&model, context, 300, 0.8);
+    let generated_txt = generate(&model, context, 300, 0.8, 0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
 }
