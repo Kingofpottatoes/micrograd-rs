@@ -51,7 +51,10 @@ impl Gpt {
 impl Module for Gpt {
     fn forward(&self, x: &Var) -> Var {
         let seq_len = x.data().shape()[1];
-        assert!(seq_len<=self.block_size(),"sequence longer than block_size");
+        assert!(
+            seq_len <= self.block_size(),
+            "sequence longer than block_size"
+        );
         let batch_size = x.data().shape()[0];
         let ids = x
             .data()
@@ -61,8 +64,8 @@ impl Module for Gpt {
             .collect::<Vec<usize>>();
         let tok = self.tok_emb.embedding(&ids);
         let tok_3d = tok.reshape(&[batch_size, seq_len, self.n_embd]);
-        let position_ids=(0..seq_len).collect::<Vec<usize>>();
-        let pos=self.pos_emb.embedding(&position_ids);
+        let position_ids = (0..seq_len).collect::<Vec<usize>>();
+        let pos = self.pos_emb.embedding(&position_ids);
         let mut h = tok_3d.add(&pos);
         for block in self.blocks.iter() {
             h = block.forward(&h);
@@ -135,9 +138,9 @@ pub fn sample(probs: &[f32]) -> usize {
     probs.len() - 1
 }
 pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32) -> Vec<usize> {
-    assert!(!start.is_empty(),"model need context");
+    assert!(!start.is_empty(), "model need context");
     assert!(temperature > 0.0, "temperature should be positive");
-    let mut context=start[start.len().saturating_sub(model.block_size)..].to_vec();
+    let mut context = start[start.len().saturating_sub(model.block_size)..].to_vec();
     let mut generated_txt = Vec::new();
     for _ in 0..n_tokens {
         let logits = no_grad(|| model.forward(&tokens_to_var(&context, &[1, context.len()])));
@@ -153,7 +156,7 @@ pub fn generate(model: &Gpt, start: &[usize], n_tokens: usize, temperature: f32)
         let next = sample(&softmax);
         generated_txt.push(next);
         context.push(next);
-        if context.len()>model.block_size{
+        if context.len() > model.block_size {
             context.remove(0);
         }
     }

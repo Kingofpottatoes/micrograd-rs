@@ -6,8 +6,8 @@ use mg_tensor::manual_seed;
 
 use crate::gpt::generate;
 
-const TOKENIZER_PATH:&str="models/bpe_shakespeare.txt";
-const MODEL_PATH:&str="models/minigpt_shakespeare.safetensors";
+const TOKENIZER_PATH: &str = "models/bpe_shakespeare.txt";
+const MODEL_PATH: &str = "models/minigpt_shakespeare.safetensors";
 
 fn main() {
     manual_seed(0);
@@ -19,9 +19,7 @@ fn main() {
     let n_layers = 4;
     let dropout = 0.2;
     let model = Gpt::new(vocab_size, block_size, n_embd, n_head, n_layers, dropout);
-    model
-        .load(MODEL_PATH)
-        .expect("unable to load the model");
+    model.load(MODEL_PATH).expect("unable to load the model");
     model.eval();
     let context = &tokenizer.encode("prompt:\n");
     let generated_txt = generate(&model, context, 300, 0.8);

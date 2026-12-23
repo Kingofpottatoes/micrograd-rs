@@ -12,18 +12,19 @@ use mg_nn::{
 use mg_tensor::manual_seed;
 
 use crate::gpt::generate;
-const DATA_PATH:&str="data/tinystories/valid.txt";
-const TOKENIZER_PATH:&str="models/bpe_tinystories.txt";
-const MODEL_PATH:&str="models/minigpt_tinystories.safetensors";
+const DATA_PATH: &str = "data/shakespeare/input.txt";
+const TOKENIZER_PATH:&str="models/bpe_shakespeare.txt";
+const MODEL_PATH:&str="models/minigpt_shakespeare.safetensors";
 fn main() {
     manual_seed(0);
-    let txt = std::fs::read_to_string(DATA_PATH)
-        .expect("failed to load data");
+    let txt = std::fs::read_to_string(DATA_PATH).expect("failed to load data");
     let start = std::time::Instant::now();
-    let sample=txt.chars().take(2_000_000).collect::<String>();
+    let sample = txt.chars().take(2_000_000).collect::<String>();
     let tokenizer = BpeTokenizer::train_with_sample(&txt, &sample, 500);
     println!("tokenizer training:{:?}", start.elapsed());
-    tokenizer.save(TOKENIZER_PATH).expect("failed to save tokenizer");
+    tokenizer
+        .save(TOKENIZER_PATH)
+        .expect("failed to save tokenizer");
     println!("vocabulary len : {}", tokenizer.vocab_size());
     let start = std::time::Instant::now();
     let txt_tokens = tokenizer.encode(&txt);
@@ -79,9 +80,7 @@ fn main() {
     }
     model.eval();
     println!("model training {:?}", start.elapsed());
-    model
-        .save(MODEL_PATH)
-        .expect("failed to save the model");
+    model.save(MODEL_PATH).expect("failed to save the model");
     let context = txt_eval_tokens[..block_size].to_vec();
     let generated_txt = generate(&model, &context, 300, 0.8);
     println!("generated txt: \n {}", tokenizer.decode(&generated_txt))
